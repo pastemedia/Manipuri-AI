@@ -11,7 +11,7 @@ import tkinter as tk
 from tkinter import messagebox
 
 from feedback import Feedback
-from phrasing import LOCATION_PROMPTS
+from phrasing import PRACTICE_PROMPTS
 
 ROOT = Path(__file__).resolve().parents[1]
 WORK = ROOT/".work"
@@ -20,10 +20,10 @@ GENERAL_ROUNDS = ("round4", "round3")
 LONGEI_ROUNDS = ("round6", "round5")
 INK, TEAL, BG, MUTE = "#153532", "#076956", "#f4f6f1", "#496662"
 PROMPTS = [
-    *LOCATION_PROMPTS,
+    *PRACTICE_PROMPTS,
     "What is your name?", "How are you?", "Where do you live?",
-    "I am going to school.", "I live in Manipur.", "Please give me some water.",
-    "I will come tomorrow.", "We are going to the market.", "I do not understand.",
+    "I live in Manipur.", "Please give me some water.",
+    "We are going to the market.", "I do not understand.",
     "Today is a holiday.", "Thank you for your help.", "What time is it?",
     "It is raining outside.", "Have you eaten?", "I will call you later.",
     "The children are playing.", "Please close the door.",
@@ -36,7 +36,13 @@ def worker(commands, replies, base):
         from personal import Personal
         trainer = Personal(base, WORK/"bpcc", HOME)
         trainer.recover()
-        replies.put(("ready", trainer.version, trainer.trained))
+        result = "Off"
+        if not (HOME/"pause-practice.txt").exists():
+            try:
+                result, _ = trainer.practice()
+            except Exception as exc:
+                result = "Skipped (" + type(exc).__name__ + ")"
+        replies.put(("ready", trainer.version, trainer.trained, result))
         while True:
             task = commands.get()
             if task[0] == "close":
@@ -275,6 +281,7 @@ class Desk:
             if event == "ready":
                 self.ready = True
                 self.model = args[0]
+                self.root.title(self.root.title() + " · Auto practice · " + args[2])
                 self.set_enabled()
                 self.status.config(text="Ready · You can type or use the Meitei Mayek keys.")
                 if not self.text(self.target):

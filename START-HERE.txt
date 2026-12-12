@@ -1,0 +1,30 @@
+MAYEK    /    DOCUMENT TRANSLATION     •     EXPERIMENTAL
+
+1. Extract this entire archive into a new writable folder. Keep .work inside.
+   Do not extract it over an existing trainer or private profile.
+2. Install Python 3.13 x64 with Tk and the Windows Python launcher.
+   Run Set up Mayek.cmd once with an internet connection.
+   If a DLL is missing, install Microsoft's Visual C++ x64 Redistributable.
+3. Run Translate document.cmd and choose an English UTF-8 .txt file.
+   Try examples/library.txt first. Keep this window open until it reports Saved.
+   After setup, translation runs offline.
+4. Look beside the input for a .mayek.txt draft and a .review.jsonl log.
+   The log records the English and draft text for each unit and flags to inspect.
+   Keep both files private. Move the two outputs before repeating the same job.
+   If interrupted, treat both files as incomplete.
+
+A section marked ⟦...⟧ needs translation. Inspect all flagged sections, numbers,
+names, negatives, quoted speech and changes of speaker. Unflagged errors are
+possible. An editor fluent in Manipuri should check important text.
+
+To correct one sentence, run Teach Mayek.cmd. Paste its English source,
+enter the corrected Meitei Mayek and press Teach. Translate the file again
+under a new name. Saved matches have priority. The training desk's usual
+preview uses its own personal model. The specialist and IndicTrans2 weights
+in document mode stay fixed. No private feedback ships with this kit.
+
+Use one paragraph per line when possible. Soft wraps in exported text can
+split a sentence. The reader processes consecutive sentences in batches,
+preserves paragraph spacing and tracks limited local context. It cannot infer
+every speaker change or resolve every pronoun across sentences.
+Command line users can run .venv\Scripts\python.exe training\reader.py source.txt output.txt

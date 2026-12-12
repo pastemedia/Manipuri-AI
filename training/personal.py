@@ -11,7 +11,7 @@ from train import Translator, Vocabulary, LIMIT
 from feedback import Feedback, eligible, template, match
 from evaluate import predict
 from lexical import desk_terms
-from phrasing import display_target, grammar_draft, memory_index, phrase_key, warning
+from phrasing import display_target, grammar_draft, memory_index, phrase_key, practice_samples, warning
 
 
 def prompt_hash(en):
@@ -59,12 +59,14 @@ class Personal:
         self.corrections = {}
         self.last_id = None
         self.trained = 0
+        self.rounds = 0
         self.seed = 129
         saved = torch.load(self.path, weights_only=True, map_location='cpu') if self.path.exists() else None
         if saved and saved['base'] == self.version:
             self.model.load_state_dict(saved['weights'])
             self.last_id = saved['last_id']
             self.trained = saved['trained']
+            self.rounds = saved.get('rounds', 0)
         else:
             self.model.load_state_dict(torch.load(base/"float.pt", weights_only=True, map_location='cpu'))
         self.model.eval()
@@ -118,16 +120,74 @@ class Personal:
         sample = self.pair(en, mni)
         if sample is None:
             return "Remembered locally. Outside this model’s vocabulary or section length."
+        self.history.pop(match(en), None)
         self.history[match(en)] = sample
-        self.adapt(sample, steps)
+        self.adapt(en, sample, steps)
         self.trained += 1
         self.last_id = row["id"]
-        payload = dict(weights=self.model.state_dict(), base=self.version,
-                       last_id=self.last_id, trained=self.trained)
+        self.save(self.model, self.rounds)
+        return "Trained on your correction · " + str(self.trained) + " personal updates"
+
+    def save(self, model, rounds):
+        payload = dict(weights=model.state_dict(), base=self.version,
+                       last_id=self.last_id, trained=self.trained, rounds=rounds)
         temp = self.path.with_suffix(".tmp")
         torch.save(payload, temp)
         temp.replace(self.path)
-        return "Trained on your correction · " + str(self.trained) + " personal updates"
+
+    @staticmethod
+    def losses(model, pairs):
+        x, y = [torch.nn.utils.rnn.pad_sequence(seq, batch_first=True) for seq in zip(*pairs)]
+        logits = model(x, y[:, :-1])
+        target = y[:, 1:]
+        tokens = F.cross_entropy(logits.transpose(1, 2), target, ignore_index=0, reduction='none')
+        return tokens.sum(1) / target.ne(0).sum(1)
+
+    def practice(self):
+        """Try one bounded update on a private copy, using existing references only."""
+        import copy
+        rng = random.Random(self.seed + 100000 + self.rounds)
+        pairs, seen = [], set()
+        for en, mni in rng.sample(self.pool, min(512, len(self.pool))):
+            fingerprint = prompt_hash(en)
+            if (fingerprint in self.protected or fingerprint in seen
+                    or phrase_key(en) in self.corrections or eligible(en, mni) != 'correction'):
+                continue
+            pair = self.pair(en, mni)
+            if pair is not None:
+                pairs.append(pair)
+                seen.add(fingerprint)
+            if len(pairs) == 96:
+                break
+        if len(pairs) < 96:
+            return "Skipped", []
+        probe, pool = pairs[:32], pairs[32:]
+        # Keep the newest corrections for checking. Rehearse older ones.
+        recent = list(self.history.values())[-24:]
+        checks = [probe] + ([recent[-8:]] if recent else [])
+        with torch.no_grad():
+            scores = self.losses(self.model, pool)
+            hard = [pool[i] for i in scores.topk(16).indices.tolist()]
+        candidate = copy.deepcopy(self.model)
+        optimizer = torch.optim.AdamW(candidate.parameters(), lr=0.00003)
+        # Eval mode disables dropout while still allowing gradients.
+        for start in range(0, 16, 4):
+            batch = hard[start:start+4] + rng.sample(pool, 4) + recent[:-8][start:start+4]
+            optimizer.zero_grad(set_to_none=True)
+            self.losses(candidate, batch).mean().backward()
+            norm = torch.nn.utils.clip_grad_norm_(candidate.parameters(), 1.)
+            if not torch.isfinite(norm):
+                return "Unstable", []
+            optimizer.step()
+        with torch.no_grad():
+            metrics = [(self.losses(self.model, group).mean().item(),
+                        self.losses(candidate, group).mean().item()) for group in checks]
+        accepted = all(after <= before for before, after in metrics) and metrics[0][1] < metrics[0][0]
+        chosen = candidate if accepted else self.model
+        self.save(chosen, self.rounds + 1)
+        self.model = chosen
+        self.rounds += 1
+        return ("Accepted" if accepted else "Rejected"), metrics
 
     def recover(self):
         events = list(self.db.all())
@@ -140,20 +200,24 @@ class Personal:
                     and len(a)<=1500 and len(b)<=1500):
                 pair = self.pair(a,b)
                 if pair is not None:
+                    self.history.pop(match(a), None)
                     self.history[match(a)] = pair
         for event in events[offset:]:
             self.teach(event)
 
-    def adapt(self, sample, steps):
+    def adapt(self, source, sample, steps):
         # Replay recent corrections and random base examples to limit forgetting.
         rng = random.Random(self.seed + self.trained)
         torch.manual_seed(self.seed + self.trained)
         previous = list(self.history.values())[-50:]
+        related = practice_samples(source, self.history)
         optimizer = torch.optim.AdamW(self.model.parameters(), lr=0.00035, betas=(0.9,0.98))
         self.model.train()
         try:
-            for _ in range(steps):
-                batch = [sample]*3 + [rng.choice(previous)]
+            for step in range(steps):
+                # Alternate focused practice with general replay at the same batch size.
+                replay = related if related and step % 2 == 0 else previous
+                batch = [sample]*3 + [rng.choice(replay)]
                 for _ in range(min(3, len(self.pool))):
                     en,mni = rng.choice(self.pool)
                     if match(en) not in self.history:

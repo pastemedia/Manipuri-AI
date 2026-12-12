@@ -69,7 +69,24 @@ if __name__ == "__main__":
         assert restored.trained==prior_updates+1 and restored.translate(src)[0]==ref
         assert torch.equal(p.model.target.weight,restored.model.target.weight)
         assert restored.translate(src,raw=True)==prediction
+        # Simulate a worse candidate on the personal check only.
+        original_loss = restored.losses
+        def regress(model, pairs):
+            loss = original_loss(model, pairs)
+            if model is not restored.model and len(pairs) == 1:
+                return loss + 100
+            return loss
+        restored.losses = regress
+        result, metrics = restored.practice()
+        assert result == "Rejected" and metrics[1][1] > metrics[1][0]
         restored.db.close()
+        checked = Personal(args.base, args.data, home)
+        checked.recover()
+        assert checked.rounds == 1 and checked.trained == prior_updates + 1
+        assert checked.translate(src)[0] == ref
+        assert all(torch.equal(a,b) for a,b in zip(p.model.parameters(), checked.model.parameters()))
+        checked.db.close()
+        print("PASS - rejected practice preserved weights and correction after restart")
         if args.previous:
             assert previous.path.read_bytes() == original
             rollback = Personal(args.previous, args.data, home)

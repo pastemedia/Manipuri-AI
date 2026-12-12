@@ -180,3 +180,58 @@ def warning(key, text):
             and not re.search(r"ꯀꯗꯥ[ꯏꯢ]ꯗꯒꯤ|ꯀꯗꯣꯝꯗꯒꯤ|ꯃꯐꯝꯗꯒꯤ", text)):
         return "The draft may have lost the question about origin"
     return None
+
+
+# Each group changes one meaning at a time. Only English prompts are supplied.
+PRACTICE_SETS = (
+    LOCATION_PROMPTS[:3],
+    (LOCATION_PROMPTS[0], LOCATION_PROMPTS[3]),
+    LOCATION_PROMPTS[4:],
+    ("I will come tomorrow.", "I will not come tomorrow."),
+    ("I will go tomorrow.", "I will not go tomorrow."),
+    ("I am at school.", "I am going to school."),
+    ("Where is my book?", "Where is your book?"),
+    ("I am reading a book.", "She is reading a book.", "They are reading a book."),
+    ("Please open the door.", "Please do not open the door."),
+)
+
+PRACTICE_PROMPTS = tuple(dict.fromkeys(p for group in PRACTICE_SETS for p in group))
+
+
+def practice_groups():
+    """Include related forms beyond the prompts shown in the trainer."""
+    yield from PRACTICE_SETS
+    for subject, (_, _, aux) in PEOPLE.items():
+        yield tuple(f"where {aux} {subject}{suffix}" for suffix in ("", " going", " from"))
+        for verb in ("come", "go"):
+            for time in ("", " today", " tomorrow"):
+                yield tuple(f"{subject} will{neg} {verb}{time}" for neg in ("", " not"))
+        for place in PLACES:
+            yield tuple(f"{subject} {aux} {prep} {place}" for prep in ("in", "going to"))
+
+
+def practice_index():
+    index = {}
+    for group in practice_groups():
+        keys = {phrase_key(p) for p in group}
+        for key in keys:
+            index.setdefault(key, set()).update(keys - {key})
+    return index
+
+
+PRACTICE_INDEX = practice_index()
+
+
+def practice_samples(en, history):
+    """Select only already eligible corrections, once per distinct related form."""
+    related = PRACTICE_INDEX.get(phrase_key(en))
+    if not related:
+        return []
+    samples = {}
+    for source, pair in reversed(history.items()):
+        key = phrase_key(source)
+        if key in related:
+            samples.setdefault(key, pair)
+            if len(samples) == len(related):
+                break
+    return list(samples.values())

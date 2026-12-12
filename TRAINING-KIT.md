@@ -26,3 +26,23 @@ The included 983,040-parameter model was trained from scratch on 20,364 usable h
 The model can change names, omit negation and invent unrelated content. Ask a fluent reader to check important wording. The two downloadable apps and HTML version run inference only. They do not import corrections from the desk.
 
 Training source and required attribution are in [THIRD-PARTY-NOTICES.txt](THIRD-PARTY-NOTICES.txt).
+
+## Practice sentence patterns
+
+Use **Next prompt** to work through related sentences. Have a fluent speaker check each Meitei Mayek answer before pressing **Teach**. Skip uncertain drafts. For example, compare “I will come tomorrow” with “I will not come tomorrow”. Check that the time stays the same and the verb expresses the change in meaning.
+
+When a related correction is available, half the update steps use a previous correction from that set in the usual replay slot. Other steps keep general practice. Only eligible personal examples enter this pool. The trainer never creates Manipuri answers by swapping words.
+
+To check transfer, record **Test without memory** for “They will come tomorrow” and “They will not come tomorrow” before and after teaching the first-person pair. Leave those two test sentences untaught. Check the subject, time, verb and negation separately.
+
+## Automatic practice (experimental)
+
+On each launch, after recovering your corrections, the trainer attempts one offline round. The earlier auto-practice ZIP includes a private checkpoint from three rounds using only the bundled training examples. Extract into a new folder. For an existing Beta 1 installation, close the desk and apply the update ZIP inside a backup copy of Teach-Mayek instead. The update leaves .work intact.
+
+Mayek samples 96 eligible training examples, excluding protected prompts and personal overrides. It focuses on 16 difficult examples from 64 and rehearses up to 16 older corrections. It keeps a candidate only when average prediction loss falls on the other 32 examples and does not rise on the latest eight distinct eligible corrections, if available. These checks use previously seen data. Individual translations can still worsen. Check important sentences with a fluent speaker.
+
+The window title shows Accepted, Rejected, Skipped, Unstable or Off. To pause, create an empty file named pause-practice.txt in .work/personal. Remove that file to resume. Back up .work/personal with the desk closed before experimenting. Automatic practice never submits generated translations as corrections.
+
+## Document edition
+
+Use START-HERE.txt in the document ZIP and run its setup script. It adds CTranslate2 and Sacremoses. This edition starts with an empty personal profile. The separate document network descends from the three-round checkpoint. Use **Translate document.cmd** for the new network. **Teach Mayek.cmd** updates the personal model and exact correction store. The document reader reuses those corrections. It never saves its own drafts as corrections.

@@ -70,3 +70,24 @@ class PhrasingTest(unittest.TestCase):
         self.assertIsNone(warning("where is the bank", "ꯕꯦꯡꯛ ꯀꯗꯥꯏꯗ ꯂꯩ"))
         self.assertIsNotNone(warning("where are you from", "ꯅꯪ ꯀꯗꯥꯏꯗ ꯂꯩꯔꯤꯕꯅꯣ?"))
         self.assertIsNone(warning("where are you all from", "ꯅꯈꯣꯏ ꯀꯗꯥꯏꯗꯒꯤꯅꯣ?"))
+
+
+class PracticeTest(unittest.TestCase):
+    def test_contrast_preserves_time_subject_and_verb(self):
+        from phrasing import practice_samples
+        history = {"we will go today": 1, "we will go tomorrow": 2,
+                   "i will go today": 3, "we will come today": 4,
+                   "we won't go today": 5, "we'll go today.": 6}
+        self.assertEqual(practice_samples("We will not go today.", history), [6])
+        self.assertEqual(practice_samples("We will not go today if it rains.", history), [])
+        self.assertEqual(practice_samples("We will go tomorrow.", history), [])
+
+    def test_prompt_sets_have_partners(self):
+        from phrasing import PRACTICE_PROMPTS, practice_samples
+        history = dict.fromkeys(PRACTICE_PROMPTS, True)
+        for prompt in history:
+            self.assertTrue(practice_samples(prompt, history), prompt)
+            self.assertFalse(practice_samples(prompt, {prompt: True}))
+        self.assertEqual(set(practice_samples("Where is she?", {
+            "where is she going?": 1, "where is she from?": 2, "where is he?": 3
+        })), {1, 2})
