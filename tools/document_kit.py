@@ -14,6 +14,7 @@ EXTRA = [
     "DOCUMENT-NOTICES.txt",
     "training/requirements-document.txt",
     "training/reader.py",
+    "training/reader_update.py",
     ".work/specialist/weights.pt",
     ".work/specialist/forms.json",
     ".work/reader/model.SRC",
@@ -29,7 +30,7 @@ EXTRA = [
 ]
 
 
-def build(out):
+def build(out, reader=None):
     verified(Path(".work/round4/mayek.bin"), BETA_MODEL)
     verified(Path(".work/round4/float.pt"), WEIGHTS)
     hashes = []
@@ -40,18 +41,45 @@ def build(out):
             z.writestr("Mayek-Documents/" + name, data)
 
         for name in list(FILES) + EXTRA:
-            data = Path(name).read_bytes()
+            path = Path(name)
+            if reader and path.parent == Path(".work/reader"):
+                path = reader / path.name
+            data = path.read_bytes()
             if name.endswith(".cmd"):
                 data = data.replace(b"\r\n", b"\n").replace(b"\n", b"\r\n")
             add(name, data)
-        for name in ("article", "test", "market"):
-            example = {"article": "library", "test": "school", "market": "market"}[name]
-            add(
-                f"examples/{example}.txt",
-                Path(f".work/document/{name}.txt").read_bytes(),
+        if reader:
+            from reader_update import apply_update
+
+            delta = (reader / "phrasing.delta").read_bytes()
+            apply_update((reader / "model.bin").read_bytes(), delta)
+            add(".work/reader/phrasing.delta", delta)
+        examples = {"article": "library", "test": "school", "market": "market"}
+        if reader:
+            examples.update(
+                {
+                    n: n
+                    for n in (
+                        "journey",
+                        "community",
+                        "letter",
+                        "museum",
+                        "visit",
+                        "outreach",
+                    )
+                }
             )
+        for name, example in examples.items():
+            pairs = (
+                Path(f"training/passages/{name}.txt").read_text(encoding="utf8").strip()
+            )
+            text = "\n\n".join(
+                " ".join(row.split("|")[0] for row in part.splitlines())
+                for part in pairs.split("\n\n")
+            )
+            add(f"examples/{example}.txt", text.encode("utf8"))
         z.writestr("Mayek-Documents/SHA256SUMS.txt", "\n".join(hashes) + "\n")
 
 
 if __name__ == "__main__":
-    build(Path(sys.argv[1]))
+    build(Path(sys.argv[1]), Path(sys.argv[2]) if len(sys.argv) > 2 else None)

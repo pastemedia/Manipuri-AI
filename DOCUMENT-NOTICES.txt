@@ -1,6 +1,9 @@
 Document mode includes the base Mayek trainer with additional AI-written practice
 material, an adapted Mayek specialist and a separate pruned int8 version of
 IndicTrans2 Rotary for general English to Meitei Mayek translation.
+The optional phrasing.delta modifies the last three decoder layers using
+AI-written exercises and examples replayed from the bundled BPCC memory.
+The original reader weights remain available for general translation.
 See THIRD-PARTY-NOTICES.txt for BPCC and font credits.
 
 AI4Bharat IndicTrans2. Gala et al., 2023.

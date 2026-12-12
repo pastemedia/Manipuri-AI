@@ -1,6 +1,6 @@
 # Mayek · English to Manipuri
 
-**Document translation experiment** · This branch adds offline UTF-8 file translation, paired practice and automatic review of personal model updates. See the [document kit instructions](START-HERE.txt), [training and evaluation notes](DOCUMENT-TRAINING.md) and [additional model notices](DOCUMENT-NOTICES.txt). The document kit requires separate model files. The Beta 1 downloads below contain the earlier version.
+**Document translation experiment** · This branch adds offline UTF-8 file translation, paired practice and automatic review of personal model updates. See the [document kit instructions](START-HERE.txt), [updated reader training](READER-TRAINING.md), [original specialist experiment](DOCUMENT-TRAINING.md) and [additional model notices](DOCUMENT-NOTICES.txt). The document kit requires separate model files. The Beta 1 downloads below contain the earlier version.
 
 **[Download Beta 1](https://github.com/pastemedia/Manipuri-AI/releases/tag/v0.1.0-beta.1)** for offline English plain text to Meitei Mayek. The model can change meaning or invent unrelated content. Treat all results as drafts and have a fluent speaker review them.
 

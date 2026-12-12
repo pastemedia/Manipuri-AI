@@ -1,5 +1,7 @@
 # Mayek document experiment
 
+See [the next three rounds](READER-TRAINING.md) for the updated general reader. The results below describe the original experiment.
+
 Starting code is pastemedia/Manipuri-AI at 94bf5a0f8494ed5a1e942315a3f2fc15ffbe6a97. The model starts from the private-format checkpoint after three public-data practice rounds in the previous experiment. The bundled seed has no personal corrections. Keep .work/round4 unchanged.
 
 ## Scope and reuse

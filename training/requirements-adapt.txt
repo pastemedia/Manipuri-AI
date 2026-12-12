@@ -1,0 +1,3 @@
+-r requirements-document.txt
+pyarrow==26.0.1
+sacrebleu==2.6.0

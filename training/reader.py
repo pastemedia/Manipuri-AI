@@ -79,12 +79,168 @@ def review(en, out):
     return ""
 
 
+# Named dates can legitimately move the year in front of the month in Mayek.
+# Never excuse a reordered amount, range, or ambiguous numeric date.
+MONTHS = {
+    "january": "ꯖꯥꯅꯨꯋꯥꯔꯤ",
+    "february": "ꯐꯦꯕ꯭?ꯔꯨꯋꯥꯔꯤ",
+    "march": "ꯃꯥꯔꯆ",
+    "april": "ꯑꯦꯄ꯭?ꯔꯤꯜ",
+    "may": "ꯃꯦ",
+    "june": "ꯖꯨꯟ",
+    "july": "ꯖꯨꯂꯥꯏ",
+    "august": "ꯑꯣꯒꯁ꯭?ꯇ",
+    "september": "ꯁꯦꯞꯇꯦꯝꯕꯔ",
+    "october": "ꯑꯣꯛꯇꯣꯕꯔ",
+    "november": "ꯅꯕꯦꯝꯕꯔ",
+    "december": "ꯗꯤꯁꯦꯝꯕꯔ",
+}
+MONTH = "(?:" + "|".join(MONTHS) + ")"
+DATE = re.compile(
+    rf"\b(?:({MONTH}) (\d{{1,2}})|(\d{{1,2}})(?:st|nd|rd|th)? ({MONTH})),? (\d{{4}})\b",
+    re.IGNORECASE,
+)
+
+
+def date_order(en, out):
+    """Only a single complete calendar date with the same day, month and year."""
+    from datetime import date
+
+    m = DATE.search(en)
+    if not m:
+        return False
+    month = (m[1] or m[4]).lower()
+    day, year = m[2] or m[3], m[5]
+    try:
+        date(int(year), list(MONTHS).index(month) + 1, int(day))
+    except ValueError:
+        return False
+    return (
+        NUMBER.findall(en) == [day, year]
+        and NUMBER.findall(out) == [year, day]
+        and bool(
+            re.search(
+                rf"{year}(?:ꯒꯤ|ꯀꯤ)? {MONTHS[month]}(?:ꯒꯤ|ꯀꯤ)? (?:ꯇꯥꯡ )?{day}(?![0-9])",
+                out,
+            )
+        )
+    )
+
+
+def document_review(source, text, issue):
+    """Additional document flags after decoding. Never change scores or model output."""
+    if issue == "numbers changed" and date_order(source, text.translate(DIGITS)):
+        return "verify year-first date"
+    if issue in BLOCKED:
+        return issue
+    # ꯀꯗꯕꯅꯤ can express a positive obligation. The substring ꯗꯕ alone
+    # does not establish that a prohibition survived translation.
+    if re.search(
+        r"\b(?:must not|mustn['’]t)\b", source, re.IGNORECASE
+    ) and not re.search(r"ꯗꯦ|ꯇꯦ|ꯂꯣꯏ|ꯂꯣꯢ|ꯒꯅꯨ|ꯀꯅꯨ|ꯅꯠꯇꯦ|ꯔꯣꯏ", text):
+        return "possible reversed prohibition"
+    if (
+        re.search(r"\bmust\b", source, re.IGNORECASE)
+        and not re.search(
+            r"\b(?:not|no|never|without|avoid|stop)\b", source, re.IGNORECASE
+        )
+        and re.search(r"(?:ꯌꯥꯗꯦ|ꯌꯥꯔꯣꯏ|ꯂꯣꯏꯗꯕꯅꯤ|ꯒꯅꯨ|ꯀꯅꯨ)[꯫.!]?$", text)
+    ):
+        return "possible reversed obligation"
+    if issue:
+        return issue
+    if re.search(r"\bplease\b", source, re.IGNORECASE) and "ꯅꯍꯥꯛ" in text:
+        return "verify level of formality"
+    if (
+        re.search(r"\b(?:got|get|getting) off (?:a|the) bus\b", source, re.IGNORECASE)
+        and "ꯀꯨꯝ" not in text
+    ):
+        return "verify getting off the bus"
+    if re.search(
+        r"\bread(?:s|ing)?\b.*\baloud\b", source, re.IGNORECASE
+    ) and not re.search("ꯈꯣꯜ|ꯈꯣꯟꯖꯦꯜ", text):
+        return "verify reading aloud"
+    if (
+        re.search(r"\b(?:had|drank) (?:tea|coffee)\b", source, re.IGNORECASE)
+        and "ꯊꯛ" not in text
+    ):
+        return "verify drinking"
+    for term, expected in [
+        (r"grandmother", r"[ꯏꯑꯃ]ꯕꯣꯛ"),
+        (r"grandfather", r"[ꯏꯃꯑ]ꯄꯨꯕꯣꯛ"),
+        (r"(?:elder|older) sister", r"[ꯏꯃꯑ]ꯆꯦ"),
+    ]:
+        if re.search(r"\b" + term + r"\b", source, re.IGNORECASE) and not re.search(
+            expected, text
+        ):
+            return "verify family relationship"
+    if (
+        re.search(r"\bwalk(?:ed|ing|s)?\b|\bon foot\b", source, re.IGNORECASE)
+        and "ꯈꯣꯡ" not in text
+    ):
+        return "verify walking"
+    if (
+        re.search(r"\b(?:by bus|(?:take|took) (?:a|the) bus)\b", source, re.IGNORECASE)
+        and "ꯇꯣꯡ" not in text
+    ):
+        return "verify bus travel"
+    if re.search(
+        r"\b(?:sells?|sold|selling)\b", source, re.IGNORECASE
+    ) and not re.search("ꯌꯣ[ꯜꯟ]", text):
+        return "verify selling"
+    if (
+        re.search(r"\b(?:buy|bought|buying)\b", source, re.IGNORECASE)
+        and "ꯂꯩ" not in text
+    ):
+        return "verify purchase"
+    return ""
+
+
+BLOCKED = frozenset(
+    {
+        "length limit",
+        "numbers changed",
+        "missing translation",
+        "repetition",
+        "over limit",
+        "possible reversed prohibition",
+        "possible reversed obligation",
+    }
+)
+
+# The fine-tuning data covers short accounts of everyday activities.
+# Avoid changing unrelated translations solely because a new model is installed.
+TOPIC = re.compile(
+    r"\b(?:walk(?:s|ed|ing)?|on foot|bus(?:es)?|trains?|markets?|shops?|"
+    r"b(?:uy|uys|ought|uying)|sell(?:s|ing)?|sold|vegetables|farmers?|rice|fish|"
+    r"schools?|teachers?|libraries|library|classrooms?|students?|books?|"
+    r"read(?:ing|ers?)?|stor(?:y|ies)|villages?|bridges?|rivers?|"
+    r"aloud|tea|coffee|please (?:return|bring|leave|read)|"
+    r"grandmother|grandfather|elder sister|must|mustn['’]t|pay|"
+    r"home|baskets?|bags?|rain(?:ed|ing)?|opens?|opened|opening|imphal)\b",
+    re.IGNORECASE,
+)
+
+
+def prefer_update(en):
+    return len(en.split()) <= 20 and bool(TOPIC.search(en))
+
+
+def severity(en, pair):
+    issue = document_review(en, *pair)
+    return 2 if issue in BLOCKED else int(bool(issue))
+
+
 class Reader:
     def __init__(self, folder):
         import ctranslate2
         import sentencepiece
         from sacremoses import MosesPunctNormalizer, MosesTokenizer
 
+        self.folder = folder
+        self.has_update = (folder / "phrasing.delta").is_file()
+        self.updated = None
+        self.adapted = set()
         self.engine = ctranslate2.Translator(
             str(folder), compute_type="int8", intra_threads=3
         )
@@ -99,10 +255,37 @@ class Reader:
         return ["eng_Latn", "mni_Mtei"] + self.spm.encode(text, out_type=str)
 
     def translate(self, sentences):
+
+        general = list(self.decode(sentences, self.engine))
+        yield from self.refine(sentences, general)
+
+    def refine(self, sentences, general):
+        self.adapted = set()
+        idx = [
+            i
+            for i, en in enumerate(sentences)
+            if self.has_update and (prefer_update(en) or severity(en, general[i]))
+        ]
+        result = list(general)
+        if idx:
+            if self.updated is None:
+                from reader_update import load_engine
+
+                self.updated = load_engine(self.folder)
+            alts = self.decode([sentences[i] for i in idx], self.updated)
+            for i, alt in zip(idx, alts, strict=True):
+                en = sentences[i]
+                first, second = severity(en, general[i]), severity(en, alt)
+                if second < first or (prefer_update(en) and first == second == 0):
+                    result[i] = alt
+                    self.adapted.add(en)
+        return result
+
+    def decode(self, sentences, engine):
         inputs = [self.encode(en) for en in sentences]
         if any(len(x) > 150 for x in inputs):
             raise ValueError("Split long sentences before inference")
-        outputs = self.engine.translate_batch(
+        outputs = engine.translate_batch(
             inputs,
             beam_size=4,
             max_input_length=0,
@@ -120,7 +303,7 @@ class Reader:
                 # A long repeated dialogue continuation can exhaust the decoder.
                 alt = self.encode(re.sub(r"[—–]", ", ", en))
                 if len(alt) <= 150:
-                    retry = self.engine.translate_batch(
+                    retry = engine.translate_batch(
                         [alt],
                         beam_size=4,
                         max_input_length=0,
@@ -132,6 +315,10 @@ class Reader:
                     if hyp and hyp[-1] == "</s>":
                         text = clean_output(hyp[:-1])
                         choices.append((text, review(en, text) or "check dialogue"))
+            if engine is self.updated and choices:
+                # Among complete beams, prefer those retaining checked details.
+                yield min(choices, key=lambda pair: severity(en, pair))
+                continue
             yield next(
                 (v for v in choices if not v[1]),
                 choices[0] if choices else ("", "length limit"),
@@ -175,6 +362,11 @@ def form(s):
     return NUMBER.sub("#", " ".join(s.lower().split()))
 
 
+def finish_script(text):
+    """Join a separated apun iyek to the preceding consonant and final letter."""
+    return re.sub(r"(?<=[ꯀ-ꯚ])\s*꯭\s*(?=[ꯛ-ꯢ])", "꯭", text)
+
+
 class Context:
     """Short-lived geographical context, reset for each document."""
 
@@ -187,7 +379,7 @@ class Context:
             self.lake = 8
         if re.search(r"\b(?:sea|ocean|river|coast|beach|bay)\b", source, re.IGNORECASE):
             self.lake = 0
-        if method != "IndicTrans2":
+        if method not in ("IndicTrans2", "IndicTrans2 adapted"):
             return target
         if re.search(r"\bImphal\b", source, re.IGNORECASE):
             target = re.sub("ꯏ[ꯝꯟ]ꯐꯣ?ꯜ", "ꯏꯝꯐꯥꯜ", target)
@@ -267,20 +459,23 @@ class Document:
                 for en, (out, problem) in zip(
                     pending, self.reader.translate(pending), strict=True
                 ):
-                    cache[en] = (out, "IndicTrans2", problem)
+                    engine = (
+                        "IndicTrans2 adapted"
+                        if en in getattr(self.reader, "adapted", ())
+                        else "IndicTrans2"
+                    )
+                    cache[en] = (out, engine, problem)
             for s, warning in block:
                 if warning == "oversized token" or not re.search("[a-zA-Z]", s):
                     yield s, s, "copy", warning
                     continue
                 out, method, problem = cache[s]
                 out = context.apply(s, out, method)
-                if problem in {
-                    "length limit",
-                    "numbers changed",
-                    "missing translation",
-                    "repetition",
-                }:
+                problem = document_review(s, out, problem)
+                if problem in BLOCKED:
                     out = "⟦" + s + "⟧"
+                elif method in ("IndicTrans2", "IndicTrans2 adapted"):
+                    out = finish_script(out)
                 yield s, out, method, ", ".join(filter(None, [warning, problem]))
             while len(cache) > 2048:
                 cache.popitem(last=False)
