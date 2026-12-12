@@ -6,7 +6,9 @@ MAYEK    /    DOCUMENT TRANSLATION     •     EXPERIMENTAL
    Run Set up Mayek.cmd once with an internet connection.
    If a DLL is missing, install Microsoft's Visual C++ x64 Redistributable.
 3. Run Translate document.cmd and choose an English UTF-8 .txt file.
-   Try examples/visit.txt in the updated kit. Keep the window open until it reports Saved.
+   Choose a writing style if prompted. General is the everyday reader.
+   In the genre kit, try examples/news.txt, magazine.txt, poetry.txt or prose.txt
+   with the matching style. Keep the window open until it reports Saved.
    After setup, translation runs offline.
 4. Look beside the input for a .mayek.txt draft and a .review.jsonl log.
    The log records the English and draft text for each unit and flags to inspect.
@@ -22,6 +24,13 @@ enter the corrected Meitei Mayek and press Teach. Translate the file again
 under a new name. Saved matches have priority. The training desk's usual
 preview uses its own personal model. The specialist and IndicTrans2 weights
 in document mode stay fixed. No private feedback ships with this kit.
+
+The four optional writing styles use different trained weights. News checks
+a short list of places and weekdays. Magazine covers features and interviews.
+Poetry treats each line as a unit and keeps blank lines. Prose keeps common
+dialogue tags with quoted questions. The reader works sentence by sentence
+or line by line. Check names, imagery, speakers, tense and forms of address
+across the whole piece. The styles can all fall back to the base reader.
 
 If .work/reader/phrasing.delta is present, the document reader also tries a
 fine-tuned model for short everyday sentences and for flagged general output.

@@ -14,6 +14,7 @@ EXTRA = [
     "DOCUMENT-NOTICES.txt",
     "training/requirements-document.txt",
     "training/reader.py",
+    "training/registers.py",
     "training/reader_update.py",
     ".work/specialist/weights.pt",
     ".work/specialist/forms.json",
@@ -54,6 +55,14 @@ def build(out, reader=None):
             delta = (reader / "phrasing.delta").read_bytes()
             apply_update((reader / "model.bin").read_bytes(), delta)
             add(".work/reader/phrasing.delta", delta)
+            from genre_data import STYLES, document
+
+            if any((reader / (style + ".delta")).exists() for style in STYLES):
+                for style in STYLES:
+                    delta = (reader / (style + ".delta")).read_bytes()
+                    apply_update((reader / "model.bin").read_bytes(), delta)
+                    add(".work/reader/" + style + ".delta", delta)
+                    add(f"examples/{style}.txt", document(style, "test").encode("utf8"))
         examples = {"article": "library", "test": "school", "market": "market"}
         if reader:
             examples.update(

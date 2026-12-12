@@ -11,7 +11,7 @@ END = re.compile(r"""[!?.]+["'”’)]*(?=\s|$)""")
 TITLE = re.compile(r"\b(?:mr|mrs|ms|dr|prof|st|vs|e\.g|i\.e|[A-Z])\.$", re.IGNORECASE)
 
 
-def segments(text):
+def segments(text, dialogue=False):
     """Yield whitespace and sentence units independently, preserving CR/LF."""
     for line in text.splitlines(keepends=True):
         header = re.match(
@@ -22,6 +22,15 @@ def segments(text):
             yield from parts(line[:start])
         for m in END.finditer(line, start):
             if m[0] == "." and TITLE.search(line[max(start, m.end() - 12) : m.end()]):
+                continue
+            if (
+                dialogue
+                and re.search(r'[”"’]$', m[0])
+                and re.match(
+                    r"\s+(?:he|she|I|they|we|the [a-z]+|my [a-z]+|[A-Z][a-z]+)\s+(?:asked|said|replied|whispered|cried|called|shouted|added|answered)\b",
+                    line[m.end() :],
+                )
+            ):
                 continue
             yield from parts(line[start : m.end()])
             start = m.end()
@@ -205,6 +214,8 @@ BLOCKED = frozenset(
         "over limit",
         "possible reversed prohibition",
         "possible reversed obligation",
+        "place or weekday changed",
+        "parent changed",
     }
 )
 
@@ -281,6 +292,8 @@ class Reader:
                     self.adapted.add(en)
         return result
 
+    rank = staticmethod(severity)
+
     def decode(self, sentences, engine):
         inputs = [self.encode(en) for en in sentences]
         if any(len(x) > 150 for x in inputs):
@@ -315,9 +328,9 @@ class Reader:
                     if hyp and hyp[-1] == "</s>":
                         text = clean_output(hyp[:-1])
                         choices.append((text, review(en, text) or "check dialogue"))
-            if engine is self.updated and choices:
+            if choices and (engine is self.updated or getattr(self, "genre", None)):
                 # Among complete beams, prefer those retaining checked details.
-                yield min(choices, key=lambda pair: severity(en, pair))
+                yield min(choices, key=lambda pair: self.rank(en, pair))
                 continue
             yield next(
                 (v for v in choices if not v[1]),
@@ -327,7 +340,14 @@ class Reader:
 
 def units(text, reader):
     """Split at word boundaries before either the tokenizer or decoder can truncate."""
-    for s in segments(text):
+    genre = getattr(reader, "genre", None)
+    if genre == "poetry":
+        from registers import verse_lines
+
+        spans = verse_lines(text)
+    else:
+        spans = segments(text, dialogue=bool(genre))
+    for s in spans:
         if s.isspace() or not re.search(r"[a-zA-Z]", s):
             yield s, ""
             continue
@@ -379,7 +399,7 @@ class Context:
             self.lake = 8
         if re.search(r"\b(?:sea|ocean|river|coast|beach|bay)\b", source, re.IGNORECASE):
             self.lake = 0
-        if method not in ("IndicTrans2", "IndicTrans2 adapted"):
+        if not method.startswith("IndicTrans2"):
             return target
         if re.search(r"\bImphal\b", source, re.IGNORECASE):
             target = re.sub("ꯏ[ꯝꯟ]ꯐꯣ?ꯜ", "ꯏꯝꯐꯥꯜ", target)
@@ -391,14 +411,19 @@ class Context:
 
 
 class Document:
-    def __init__(self, work, trainer):
+    def __init__(self, work, trainer, genre="general"):
         import copy
         import json
 
         import torch
 
         self.trainer = trainer
-        self.reader = Reader(work / "reader")
+        if genre == "general":
+            self.reader = Reader(work / "reader")
+        else:
+            from registers import GenreReader
+
+            self.reader = GenreReader(work / "reader", genre)
         self.network = copy.deepcopy(trainer.model).eval()
         model = work / "specialist"
         self.network.load_state_dict(
@@ -419,6 +444,8 @@ class Document:
         chapter = re.fullmatch(r"chapter\s+([IVXLCDM]+|[0-9]+)\.", en, re.IGNORECASE)
         if chapter:
             return "ꯆꯦꯞꯇꯔ " + chapter[1] + ".", "heading"
+        if getattr(self.reader, "genre", None):
+            return None
         if form(en) in self.forms:
             text = predict(self.network, p.src, p.tgt.pieces, en, guard=True)
             if not review(en, text):
@@ -434,6 +461,7 @@ class Document:
     def stream(self, text):
         from collections import OrderedDict
 
+        genre = getattr(self.reader, "genre", None)
         context = Context()
         cache = OrderedDict()
         it = units(text, self.reader)
@@ -464,6 +492,8 @@ class Document:
                         if en in getattr(self.reader, "adapted", ())
                         else "IndicTrans2"
                     )
+                    if genre and en in self.reader.selected:
+                        engine = "IndicTrans2 " + genre
                     cache[en] = (out, engine, problem)
             for s, warning in block:
                 if warning == "oversized token" or not re.search("[a-zA-Z]", s):
@@ -471,7 +501,13 @@ class Document:
                     continue
                 out, method, problem = cache[s]
                 out = context.apply(s, out, method)
-                problem = document_review(s, out, problem)
+                if genre and method.startswith("IndicTrans2"):
+                    from registers import inspect, polish
+
+                    out = polish(s, out, genre)
+                    problem = inspect(s, out, problem, genre)
+                else:
+                    problem = document_review(s, out, problem)
                 if problem in BLOCKED:
                     out = "⟦" + s + "⟧"
                 elif method in ("IndicTrans2", "IndicTrans2 adapted"):
@@ -525,7 +561,11 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("source", type=Path, nargs="?")
     ap.add_argument("destination", type=Path, nargs="?")
+    from registers import LABELS, choose_style
+
+    ap.add_argument("--genre", choices=LABELS)
     args = ap.parse_args()
+    work = Path(__file__).resolve().parents[1] / ".work"
     if not args.source:
         from tkinter import Tk, filedialog
 
@@ -534,14 +574,15 @@ def main():
         path = filedialog.askopenfilename(
             title="Choose English text", filetypes=[("UTF-8 text", "*.txt")]
         )
+        if path and not args.genre:
+            args.genre = choose_style(root, work / "reader")
         root.destroy()
-        if not path:
+        if not path or not args.genre:
             return
         args.source = Path(path)
     dest = args.destination or args.source.with_suffix(".mayek.txt")
     if dest.exists() or Path(str(dest) + ".review.jsonl").exists():
         raise SystemExit("Output or review log already exists. Use a new output name.")
-    work = Path(__file__).resolve().parents[1] / ".work"
     p = Personal(work / "round4", work / "bpcc", work / "personal")
     try:
         # Read saved corrections, never perform training as a side effect of translation.
@@ -555,7 +596,9 @@ def main():
             "Translating locally. Check the review file for flagged sentences.",
             flush=True,
         )
-        result = translate_file(args.source, dest, Document(work, p))
+        result = translate_file(
+            args.source, dest, Document(work, p, args.genre or "general")
+        )
         print("Saved", dest, dict(result))
     finally:
         p.db.close()

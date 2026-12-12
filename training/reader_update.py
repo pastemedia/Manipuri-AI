@@ -39,7 +39,7 @@ def apply_update(base, blob):
     return data.tobytes()
 
 
-def load_engine(folder):
+def load_engine(folder, name="phrasing"):
     import ctranslate2
 
     files = {
@@ -47,10 +47,10 @@ def load_engine(folder):
         for n in ["config.json", "target_vocabulary.json", "source_vocabulary.json"]
     }
     files["model.bin"] = apply_update(
-        (folder / "model.bin").read_bytes(), (folder / "phrasing.delta").read_bytes()
+        (folder / "model.bin").read_bytes(), (folder / (name + ".delta")).read_bytes()
     )
     return ctranslate2.Translator(
-        "mayek-phrasing", compute_type="int8", intra_threads=3, files=files
+        "mayek-" + name, compute_type="int8", intra_threads=3, files=files
     )
 
 
