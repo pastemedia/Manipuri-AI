@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'unsafe-inline'; worker-src blob:; font-src data:; img-src data:">
+<title>Mayek · English to Manipuri</title>
+<style>
+@font-face{font-family:Mayek;src:url(data:font/ttf;base64,@@FONT@@)}
+:root{color-scheme:light;--ink:#142e32;--teal:#096758;--line:#d5dfdc;--muted:#52696a}
+*{box-sizing:border-box}
+body{margin:0;background:#f4f6f1;color:var(--ink);font:16px/1.55 "Segoe UI",system-ui,sans-serif}
+main{width:min(1080px,92%);margin:auto;padding:32px 0}
+header, .row,.controls,.brand,.label,.examples{display:flex;align-items:center;gap:12px}
+header,.row,.controls{justify-content:space-between}
+.mark{font:600 28px/44px Mayek;text-align:center;background:var(--teal);color:white;width:44px;height:44px;border-radius:15px 15px 3px}
+.brand{font-size:24px;font-weight:680;letter-spacing:-.8px}
+#ready{font-size:13px;font-weight:600;color:var(--teal)}
+#ready:before{content:"";background:currentColor;display:inline-block;width:7px;height:7px;margin-right:7px;border-radius:50%}
+h1{font:500 clamp(30px,5vw,52px)/1.12 Georgia,serif;letter-spacing:-1.5px;margin:48px 0 14px}
+.intro{font-size:15px;color:var(--muted);margin:0 0 25px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:15px}
+.panel{min-width:0;display:flex;flex-direction:column;background:white;border:1px solid var(--line);border-radius:21px;overflow:hidden;box-shadow:0 5px 13px #18332b04}
+.panel:last-child{background:#e2efea;border-color:#d1e3da}
+.row{margin:0 22px;border-bottom:1px solid #22413a20;padding:13px 0;font-weight:650}
+.label small{font-size:13px;font-weight:400;color:var(--muted)}
+button{border:0;color:var(--teal);font-size:14px;line-height:1.45;font-family:inherit;font-weight:600;background:transparent;padding:10px 13px;border-radius:12px;cursor:pointer;min-height:42px}
+button:not(:disabled):hover{background:#0c645012}
+button:focus-visible,textarea:focus-visible{outline:2px solid #21927c;outline-offset:-3px}
+button:disabled{opacity:.5;cursor:default}
+#action{background:var(--teal);color:white;padding:12px 26px;font-size:16px}
+#action:not(:disabled):hover{background:#07493f}
+textarea,#result{font:19px/1.65 "Segoe UI",Mayek,sans-serif;background:transparent;min-width:0;width:100%;border:0;color:inherit;padding:20px 23px;resize:none;height:clamp(205px,33vh,390px);overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere}
+#result{font:22px/1.85 Mayek,"Segoe UI",sans-serif}
+#result:empty:before{content:"Your translation will appear here";font:17px/1.6 "Segoe UI",sans-serif;color:#56706b}
+.panel footer{margin-top:auto;padding:12px 23px 17px;font-size:13px;color:var(--muted)}
+.controls{margin:17px 0 10px}
+#status{font-size:14px;flex:1}
+progress{width:100%;height:5px;accent-color:var(--teal);border:0}
+.examples{flex-wrap:wrap;gap:8px;margin-top:28px;font-size:14px;color:var(--muted)}
+.examples button{background:white;border:1px solid var(--line);border-radius:24px;font-weight:500}
+details{font-size:13px;margin-top:30px;color:var(--muted);max-width:780px}
+summary{cursor:pointer}pre{white-space:pre-wrap;font-size:12px}
+.gap{background:#ffedd0;color:#7d4100}#toast{color:var(--teal);font-size:13px}
+@media(max-width:680px){
+main{padding:16px 0 24px}.grid{grid-template-columns:1fr;gap:10px}
+h1{font-size:31px;letter-spacing:-1px;margin:22px 0 8px}.intro{font-size:13px;margin-bottom:14px}
+.row{margin:0 15px;padding:3px 0}.panel footer{padding:6px 16px 12px;font-size:12px}
+textarea,#result{height:clamp(108px,18vh,190px);padding:11px 16px;font-size:17px}
+#result{font-size:19px}.controls{margin-top:13px;gap:6px}#action{padding:11px 18px}
+.examples{margin-top:14px}#status{font-size:13px}.brand{font-size:21px}
+}
+</style>
+</head>
+<body>
+<main>
+<header><div class="brand"><span class="mark" aria-hidden="true">ꯃ</span>Mayek</div><span id="ready">Loading locally</span></header>
+<h1>English to Manipuri</h1>
+<p class="intro">Offline pilot · Neural translations can change the meaning. Have a fluent speaker check the result.</p>
+<div class="grid">
+<section class="panel">
+<div class="row"><label for="source">English</label><button id="clear" disabled>Clear</button></div>
+<textarea id="source" placeholder="Type or paste English text" spellcheck="false" autocomplete="off" autocorrect="off" disabled></textarea>
+<footer id="count">0 words</footer>
+</section>
+<section class="panel">
+<div class="row"><div class="label">Manipuri <small>Meitei Mayek</small></div><button id="copy" disabled>Copy</button></div>
+<div role="region" aria-label="Translation" id="result" tabindex="0" lang="mni-Mtei"></div>
+<footer id="methods">Results stay on this device</footer>
+</section>
+</div>
+<div class="controls"><div role="status" id="status">Preparing the model…</div><button id="action" disabled>Translate →</button></div>
+<progress id="progress" hidden value="0" max="1" aria-label="Text processed"></progress>
+<span id="toast" role="status"></span>
+<div class="examples">Try a saved example
+<button disabled>Hey how are you?</button>
+<button disabled>Where is the public library?</button>
+<button disabled>What time does the sun set?</button></div>
+<details><summary>Privacy, model &amp; credits</summary>
+<p>Unfinished text and progress are kept in local app storage. Closing the app resumes translation on the next open. Stop pauses it. Clear removes the saved job. Completed work stays on screen until you leave. Copy it before closing.</p>
+<p>Model @@VERSION@@ · trained from scratch in PyTorch. Exact matches use training sentences, ignoring case and optional final punctuation. Other text uses experimental predictions. A highlighted […] marks an untranslated section. Check names, dates, numbers and negation carefully.</p>
+<p>Training pairs and matches adapted from AI4Bharat, Bharat Parallel Corpus Collection, BPCC-H-Daily and BPCC-H-Wiki. Jay Gala et al., IndicTrans2 (2023). https://huggingface.co/datasets/ai4bharat/BPCC · CC BY 4.0 · https://creativecommons.org/licenses/by/4.0/ · Filtered, normalized, segmented and quantized for this pilot.</p>
+<details><summary>Noto Sans Meetei Mayek font license</summary><pre>@@LICENSE@@</pre></details>
+</details>
+</main>
+<script id="worker" type="text/plain">@@WORKER@@</script>
+<script id="engine" type="text/plain">@@ENGINE@@</script>
+<script id="weights" type="text/plain">@@WEIGHTS@@</script>
+<script>
+@@SECTIONS@@
+@@STORAGE@@
+@@APP@@
+</script>
+</body>
+</html>
