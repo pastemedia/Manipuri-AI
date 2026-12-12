@@ -10,6 +10,32 @@ from torch.nn import functional as F
 from train import Translator, Vocabulary, LIMIT
 from feedback import Feedback, eligible, template, match
 from evaluate import predict
+from lexical import desk_terms
+from phrasing import display_target, grammar_draft, memory_index, phrase_key, warning
+
+
+def prompt_hash(en):
+    return hashlib.sha256(template(en).encode("utf8")).hexdigest()
+
+
+def held_out(data):
+    """The beta kit includes only fingerprints of the protected prompts."""
+    paths = [data/(part+".jsonl") for part in ("dev", "test")]
+    index = data/"held-out.sha256"
+    if index.is_file() and not any(path.exists() for path in paths):
+        fingerprints = set(index.read_text(encoding="ascii").splitlines())
+        if not fingerprints or any(len(s) != 64 or set(s) - set("0123456789abcdef")
+                                   for s in fingerprints):
+            raise ValueError("Invalid held-out prompt index")
+    else:
+        fingerprints = set()
+        for path in paths:
+            with path.open(encoding="utf8") as f:
+                fingerprints.update(prompt_hash(json.loads(s)["en"]) for s in f)
+    reserved = data/"reserved.txt"
+    if reserved.exists():
+        fingerprints.update(prompt_hash(s) for s in reserved.read_text(encoding="utf8").splitlines())
+    return fingerprints
 
 
 class Personal:
@@ -17,14 +43,20 @@ class Personal:
         torch.set_num_threads(2)
         home.mkdir(exist_ok=True, parents=True)
         self.db = Feedback(home/"feedback.sqlite")
-        self.path = home/"personal.pt"
         package = (base/"mayek.bin").read_bytes()
         self.version = hashlib.sha256(package).hexdigest()
+        # Preserve the legacy checkpoint. Each subsequent base can replay
+        # applicable corrections independently from the same local event log.
+        legacy = base.name in ("run", "round2")
+        self.path = home/("personal.pt" if legacy else f"personal-{self.version}.pt")
         n = struct.unpack_from("<I", package, 4)[0]
         h = json.loads(package[8:n+8])
         self.src, self.tgt = Vocabulary(h['src']), Vocabulary(h['tgt'])
         self.model = Translator(h['d'], h['enc'], h['dec'], len(h['src']), len(h['tgt']))
         self.memory = h["memory"]
+        self.dictionary = desk_terms(base, h, self.version)
+        self.phrases = memory_index(self.memory)
+        self.corrections = {}
         self.last_id = None
         self.trained = 0
         self.seed = 129
@@ -36,13 +68,7 @@ class Personal:
         else:
             self.model.load_state_dict(torch.load(base/"float.pt", weights_only=True, map_location='cpu'))
         self.model.eval()
-        self.protected = set()
-        for part in ("dev", "test"):
-            with (data/(part+".jsonl")).open(encoding="utf8") as f:
-                self.protected.update(template(json.loads(s)["en"]) for s in f)
-        reserved = data/"reserved.txt"
-        if reserved.exists():
-            self.protected.update(template(s) for s in reserved.read_text(encoding="utf8").splitlines())
+        self.protected = held_out(data)
         self.pool = list(self.memory.items())
         self.history = {}
 
@@ -54,25 +80,38 @@ class Personal:
         return torch.tensor(x), torch.tensor(y)
 
     def translate(self, en, raw=False):
+        key = phrase_key(en)
         if not raw:
-            fixed = self.db.lookup(en)
+            fixed = self.db.lookup(en) or self.corrections.get(key)
             if fixed:
                 return fixed, "Your saved correction"
-            known = self.memory.get(match(en))
+            known = self.memory.get(match(en)) or self.phrases.get(key)
             if known:
-                return known, "BPCC training example"
+                return display_target(en, known), "BPCC training example"
+            if key in self.dictionary:
+                word, page = self.dictionary[key]
+                return display_target(en, word), f"Longei draft · PDF p. {page} · check the sense"
+            if key == "what time is it" and self.phrases.get("what is the time"):
+                return display_target(en, self.phrases["what is the time"]), "BPCC · equivalent time question"
+            constructed = grammar_draft(key)
+            if constructed:
+                return constructed, "Grammar draft · check the wording"
         if len(en) > 1500:
             return "", "Try one shorter sentence or enter your own translation"
         output = predict(self.model, self.src, self.tgt.pieces, en, guard=True)
-        if not output:
-            return "", "No complete draft. You can teach this sentence from scratch."
+        problem = warning(key, output)
+        if problem:
+            if raw and output:
+                return output, "Raw model · " + problem
+            return "", problem + ". Please enter your translation."
         return output, "Neural draft · check the meaning"
 
     def teach(self, row, steps=12):
         en, mni = row["en"], row["mni"]
         if eligible(en, mni) != 'correction':
             return "Saved as feedback. A Meitei Mayek correction with matching numbers trains the model."
-        if template(en) in self.protected:
+        self.corrections[phrase_key(en)] = ' '.join(mni.split())
+        if prompt_hash(en) in self.protected:
             return "Remembered locally. This sentence stays out of neural training because it is a test item."
         if len(en) > 1500 or len(mni) > 1500:
             return "Remembered locally. Use shorter sentences for neural training."
@@ -95,7 +134,9 @@ class Personal:
         offset = next((i+1 for i,e in enumerate(events) if e['id']==self.last_id), 0)
         for row in events[:offset]:
             a,b = row['en'],row['mni']
-            if (eligible(a,b)=='correction' and template(a) not in self.protected
+            if eligible(a,b)=='correction':
+                self.corrections[phrase_key(a)] = ' '.join(b.split())
+            if (eligible(a,b)=='correction' and prompt_hash(a) not in self.protected
                     and len(a)<=1500 and len(b)<=1500):
                 pair = self.pair(a,b)
                 if pair is not None:

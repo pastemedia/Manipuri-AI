@@ -9,7 +9,8 @@ let savingPiece = false, stopAfterSave = false;
 let activeText = "";
 
 function report(j) {
-    el("methods").textContent = j.memory + " saved matches · " + j.neural +
+    el("methods").textContent = j.memory + " saved matches · " + (j.grammar || 0) +
+        " grammar drafts · " + j.neural +
         " neural predictions · " + j.gaps + " gaps";
 }
 function controls() {
@@ -96,6 +97,7 @@ async function receive(data) {
         text:current.prefix + (data.error ? "[…]" : data.text) + current.suffix};
     const next = {...job, offset:current.next, revision:job.revision+1,
         gaps:job.gaps + Number(!!data.error), memory:job.memory + Number(data.method === "memory"),
+        grammar:(job.grammar || 0) + Number(data.method === "grammar"),
         neural:job.neural + Number(data.method === "model")};
     if (!await save("add", next, piece)) return;
     display(piece);
@@ -200,7 +202,7 @@ async function start() {
         if (data.id !== "@@HASH@@") return fail("Model integrity check failed. Reinstall this build.");
         worker.onmessage = e => receive(e.data).catch(() => fail("Interrupted. Reopen to resume."));
         model = data.id;
-        el("ready").textContent = "Offline · Pilot";
+        el("ready").textContent = "Offline · Beta 1";
         busy = false;
         controls();
         const state = resumeState(job, model);

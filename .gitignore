@@ -32,6 +32,8 @@ target/
 *.keystore
 *.pem
 *.pfx
+*.p12
+*.dpapi
 local.properties
 __pycache__/
 data/

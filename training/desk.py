@@ -1,5 +1,8 @@
 """Run locally with pythonw. All Tk interactions stay on the main thread."""
+import argparse
 import ctypes
+import hashlib
+import json
 import os
 from pathlib import Path
 import queue
@@ -8,18 +11,22 @@ import tkinter as tk
 from tkinter import messagebox
 
 from feedback import Feedback
+from phrasing import LOCATION_PROMPTS
 
 ROOT = Path(__file__).resolve().parents[1]
 WORK = ROOT/".work"
 HOME = WORK/"personal"
+GENERAL_ROUNDS = ("round4", "round3")
+LONGEI_ROUNDS = ("round6", "round5")
 INK, TEAL, BG, MUTE = "#153532", "#076956", "#f4f6f1", "#496662"
 PROMPTS = [
+    *LOCATION_PROMPTS,
     "What is your name?", "How are you?", "Where do you live?",
     "I am going to school.", "I live in Manipur.", "Please give me some water.",
     "I will come tomorrow.", "We are going to the market.", "I do not understand.",
     "Today is a holiday.", "Thank you for your help.", "What time is it?",
     "It is raining outside.", "Have you eaten?", "I will call you later.",
-    "The children are playing.", "Please close the door.", "Where are you going?",
+    "The children are playing.", "Please close the door.",
     "I am learning English.", "See you tomorrow."
 ]
 
@@ -56,7 +63,14 @@ class Desk:
         self.index = self.serial = self.pending = 0
         self.model, self.draft = "", ""
         self.active = None
-        root.title("Mayek · Personal training")
+        suffix = ""
+        self.prompts = PROMPTS
+        if base.name in LONGEI_ROUNDS:
+            suffix = f" · Round {base.name[5:]} · Longei"
+            self.prompts = ["Water", "Book", "Where", "From where", "Tea", "Market", *PROMPTS]
+        elif base.name in GENERAL_ROUNDS:
+            suffix = f" · Round {base.name[5:]} + Grammar"
+        root.title("Mayek · Personal training" + suffix)
         root.configure(bg=BG)
         root.geometry("840x" + str(min(824, root.winfo_screenheight()-80)))
         if os.name == "nt" and root.winfo_screenheight() < 950:
@@ -148,7 +162,7 @@ class Desk:
                             wraplength=625, justify="left")
         self.status.pack(fill="x",pady=(6,0))
         self.update_count()
-        self.set_source(PROMPTS[0])
+        self.set_source(self.prompts[0])
         self.set_enabled()
         threading.Thread(target=worker,args=(self.commands,self.replies,base),daemon=True).start()
         root.after(80,self.poll)
@@ -210,8 +224,8 @@ class Desk:
         self.source.focus_set()
 
     def next(self):
-        self.index = (self.index+1)%len(PROMPTS)
-        self.set_source(PROMPTS[self.index])
+        self.index = (self.index+1)%len(self.prompts)
+        self.set_source(self.prompts[self.index])
         self.request()
 
     def last(self):
@@ -229,7 +243,9 @@ class Desk:
         en = self.text(self.source)
         if en and self.ready and not self.closing:
             self.serial += 1
-            self.active = self.text(self.target)
+            # A second translation can replace an untouched draft, never a user's edit.
+            current = self.text(self.target)
+            self.active = current if current in ("", self.draft) else None
             self.origin.config(text="Translating…")
             self.commands.put(("draft",en,raw,self.serial))
         return "break"
@@ -272,8 +288,8 @@ class Desk:
                 self.preview.config(state="normal")
                 self.replace(self.preview,output)
                 self.preview.config(state="disabled")
-                if self.text(self.target)==self.active and not self.active:
-                    self.replace(self.target,output)
+                if self.text(self.target) == self.active:
+                    self.replace(self.target, "" if label.startswith("Raw model ·") else output)
             elif event == "taught":
                 self.pending -= 1
                 self.status.config(text=args[0])
@@ -303,7 +319,33 @@ class Desk:
         self.commands.put(("close",))
 
 
+def select_base(work, longei=False):
+    # Only use the candidate explicitly selected after evaluation, never a partial save.
+    for name in (LONGEI_ROUNDS if longei else GENERAL_ROUNDS):
+        candidate = work/name
+        report = candidate/"use-in-desk.json"
+        if not (candidate/"complete").is_file() or not report.is_file():
+            continue
+        try:
+            selected = json.loads(report.read_bytes())
+            if (isinstance(selected, dict)
+                    and selected.get("model") == hashlib.sha256((candidate/"mayek.bin").read_bytes()).hexdigest()
+                    and selected.get("weights") == hashlib.sha256((candidate/"float.pt").read_bytes()).hexdigest()):
+                return candidate
+        except (OSError, ValueError):
+            pass
+    if longei:
+        return None
+    if (work/"round2"/"complete").is_file():
+        return work/"round2"
+    return work/"run"
+
+
 def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--longei", action="store_true",
+                        help="Use the separately evaluated local dictionary model")
+    args = parser.parse_args()
     HOME.mkdir(parents=True, exist_ok=True)
     if os.name == "nt":
         import msvcrt
@@ -314,9 +356,10 @@ def main():
             messagebox.showinfo("Mayek", "Your training window is already open.")
             return
         ctypes.windll.gdi32.AddFontResourceExW(str(WORK/"mayek.ttf"), 0x10, 0)
-    base = WORK/"round2"
-    if not (base/"complete").exists():
-        base = WORK/"run"
+    base = select_base(WORK, longei=args.longei)
+    if base is None:
+        messagebox.showerror("Mayek", "No matching local Longei checkpoint was selected.")
+        return
     root = tk.Tk()
     Desk(root, base)
     root.mainloop()

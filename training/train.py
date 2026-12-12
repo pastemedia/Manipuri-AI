@@ -13,6 +13,8 @@ import torch
 from torch import nn
 from torch.nn import functional as F
 from corpus import DIGITS, NUMBER, clean
+from grammar_replay import contrast_indices, replay_indices
+from lexical import load_terms
 
 LIMIT = 128
 PROFILES = {
@@ -168,6 +170,7 @@ def train(args):
         src, tgt = [Vocabulary.fit((normalized(r[k]) for r in rows), folder/k, size)
                     for k, size in [('en', esize), ('mni', msize)]]
     samples, memory, feedback = [], {}, []
+    practice = []
     for r in rows:
         x = src.encode(r['en']) + [2]
         y = [1] + tgt.encode(r['mni']) + [2]
@@ -176,14 +179,21 @@ def train(args):
             samples.append(sample)
             if r.get('feedback_id'):
                 feedback.append(sample)
+            elif args.contrast_replay:
+                practice.append((len(samples)-1, r))
+            elif (args.grammar_replay and r.get('review') in ('human', 'human_corrected')
+                  and r.get('reuse_allowed') is True):
+                practice.append((len(samples)-1, r['en']))
             if args.memory:
                 memory[r['en'].lower()] = r['mni']
-    samples.sort(key=lambda xy: max(map(len, xy)))
     if not samples:
         raise ValueError('No usable samples')
     meta = dict(d=d, enc=enc, dec=dec, src=src.pieces, tgt=tgt.pieces, limit=LIMIT,
                 memory=memory, train_sha256=digest, seed=args.seed, count=len(samples),
                 parent=provenance, feedback_pairs=len(feedback))
+    if args.continue_own and parent.get("local_only"):
+        meta["local_only"] = True
+        meta["ancestor_lexicon"] = parent.get("lexicon", parent.get("ancestor_lexicon"))
     model = Translator(d, enc, dec, len(src.pieces), len(tgt.pieces)).to(args.device)
     if args.continue_own:
         model.load_state_dict(torch.load(args.continue_own/'float.pt', weights_only=True,
@@ -196,11 +206,38 @@ def train(args):
     print('Model parameters', sum(p.numel() for p in model.parameters()),
           'pairs', len(samples), 'excluded', len(rows)-len(samples), flush=True)
     optim = torch.optim.AdamW(model.parameters(), betas=(0.9, 0.98))
+    if args.grammar_replay or args.contrast_replay:
+        mode, sampler = (('contrast_replay', contrast_indices) if args.contrast_replay
+                         else ('grammar_replay', replay_indices))
+        groups = sampler(practice, random.Random(args.seed))
+        meta[mode] = {name: len(ids) for name, ids in groups.items()}
+        print('Extra examples per pass', meta[mode], flush=True)
+        samples.extend(samples[i] for ids in groups.values() for i in ids)
+    if args.local_terms:
+        terms, audit_terms = load_terms(args.data, rows, args.local_terms, args.reference_pdf)
+        lexical = []
+        for term in terms:
+            x = src.encode(term["en"]) + [2]
+            y = [1] + tgt.encode(term["mni"]) + [2]
+            if 3 in x+y or max(len(x), len(y)-1) > LIMIT:
+                raise ValueError("Dictionary term outside the base model vocabulary")
+            lexical.append((torch.tensor(x), torch.tensor(y)))
+        # Short entries are underrepresented in the token loss. Bound their
+        # share to at most one quarter of examples in a complete pass.
+        repeats = min(48, len(samples)//(3*len(lexical)))
+        if not repeats:
+            raise ValueError("Too many dictionary terms for this sentence corpus")
+        samples.extend(lexical * repeats)
+        meta["lexicon"] = dict(audit_terms, repeats_per_pass=repeats)
+        meta["local_only"] = True
+        (folder/"term-evidence.jsonl").write_text(
+            "".join(json.dumps(r, ensure_ascii=False)+"\n" for r in terms), encoding="utf8")
+        print("Local dictionary practice", meta["lexicon"], flush=True)
     # Every correction participates in training alongside the original data.
     # Additional replay is bounded so a small feedback set cannot dominate.
     if feedback:
         samples.extend(random.choices(feedback, k=min(len(samples)//5, len(feedback)*12)))
-        samples.sort(key=lambda xy: max(map(len, xy)))
+    samples.sort(key=lambda xy: max(map(len, xy)))
     start = time.monotonic()
     step = 0
     while step < args.steps:
@@ -247,7 +284,17 @@ if __name__ == '__main__':
     ap.add_argument('--batch', type=int, default=16)
     ap.add_argument('--save-every', type=int, default=1000)
     ap.add_argument('--memory', action='store_true', help='include train-only exact matches')
+    replay = ap.add_mutually_exclusive_group()
+    replay.add_argument('--grammar-replay', action='store_true',
+                        help='Give extra practice on human pairs with English grammar cues')
+    replay.add_argument('--contrast-replay', action='store_true',
+                        help='Repeat BPCC human pairs with aligned location, question and pronoun cues')
+    replay.add_argument('--local-terms', type=Path,
+                        help='Local page-indexed dictionary TSV. Excluded from translation memory.')
+    ap.add_argument('--reference-pdf', type=Path, help='Manipuri Longei edition for the page references')
     args = ap.parse_args()
+    if bool(args.local_terms) != bool(args.reference_pdf):
+        ap.error("Supply --local-terms and --reference-pdf together")
     if min(args.batch, args.steps, args.save_every, args.threads) < 1:
         ap.error("Steps, batch, threads and save interval must be positive")
     (args.out/"complete").unlink(missing_ok=True)

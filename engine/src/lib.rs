@@ -68,6 +68,39 @@ fn mask_numbers(input: &str) -> (String, Vec<String>) {
     (out, nums)
 }
 
+// A limited subset of the training desk's location grammar. Match the entire
+// question to avoid discarding objects, negation or extra clauses.
+fn location_question(plain: &str) -> Option<String> {
+    let parts = plain.split_whitespace().collect::<Vec<_>>();
+    let ["where", aux, subject, rest @ ..] = parts.as_slice() else {
+        return None;
+    };
+    let (person, tail) = match (*aux, *subject, rest) {
+        ("am", "i", _) => ("ꯑꯩ", rest),
+        ("are" | "r", "you" | "u", ["all", tail @ ..]) => ("ꯅꯈꯣꯏ", tail),
+        ("are" | "r", "you" | "u", _) => ("ꯅꯪ", rest),
+        ("is", "he" | "she", _) => ("ꯃꯍꯥꯛ", rest),
+        ("are", "we", _) => ("ꯑꯩꯈꯣꯏ", rest),
+        ("are", "they", _) => ("ꯃꯈꯣꯏ", rest),
+        _ => return None,
+    };
+    if tail == ["from"] {
+        return Some(format!("{person} ꯀꯗꯥꯏꯗꯒꯤꯅꯣ?"));
+    }
+    let (predicate, time) = match tail {
+        ["going", time @ ..] => ("ꯆꯠꯂꯤꯕꯅꯣ?", time),
+        _ => ("ꯂꯩꯔꯤꯕꯅꯣ?", tail),
+    };
+    let adverb = match time {
+        [] => "",
+        ["now"] => "ꯍꯧꯖꯤꯛ ",
+        ["right", "now"] => "ꯍꯧꯖꯤꯛꯃꯛ ",
+        ["today"] => "ꯉꯁꯤ ",
+        _ => return None,
+    };
+    Some(format!("{person} {adverb}ꯀꯗꯥꯏꯗ {predicate}"))
+}
+
 fn mayek(text: &str) -> bool {
     text.chars().any(|c| ('ꯀ'..='ꯣ').contains(&c))
         && text.chars().all(|c| {
@@ -170,6 +203,14 @@ impl Model {
                 }
             }
         }
+        if use_memory && source.starts_with("where ") {
+            if let Some(text) = location_question(source.trim_end_matches(['.', '?', '!'])) {
+                return Ok(Output {
+                    text,
+                    method: "grammar",
+                });
+            }
+        }
         if !source.chars().any(|c| c.is_ascii_alphabetic()) {
             if source
                 .chars()
@@ -215,6 +256,25 @@ impl Model {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn location_questions_keep_their_meaning() {
+        for (en, draft) in [
+            ("where are you", "ꯅꯪ ꯀꯗꯥꯏꯗ ꯂꯩꯔꯤꯕꯅꯣ?"),
+            ("where r u", "ꯅꯪ ꯀꯗꯥꯏꯗ ꯂꯩꯔꯤꯕꯅꯣ?"),
+            ("where are you from", "ꯅꯪ ꯀꯗꯥꯏꯗꯒꯤꯅꯣ?"),
+            ("where are you all going now", "ꯅꯈꯣꯏ ꯍꯧꯖꯤꯛ ꯀꯗꯥꯏꯗ ꯆꯠꯂꯤꯕꯅꯣ?"),
+        ] {
+            assert_eq!(location_question(en).as_deref(), Some(draft));
+        }
+        for en in [
+            "where are you going tomorrow",
+            "where is he not allowed",
+            "where are she",
+            "where are you working",
+        ] {
+            assert!(location_question(en).is_none());
+        }
+    }
     #[test]
     fn preserve_numeric_spans() {
         assert_eq!(

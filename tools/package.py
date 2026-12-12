@@ -1,4 +1,4 @@
-"""Build local pilot apps. Run from the repository root after the wasm release build."""
+"""Build offline clients. Run from the repository root after the wasm release build."""
 import argparse
 import base64
 from hashlib import sha256
@@ -12,6 +12,8 @@ import zipfile
 
 OUT = Path("dist")
 WORK = Path(".work")
+VERSION = "0.1.0-beta.1"
+BETA_MODEL = "7e669caa606007373899a13bf03473a2393c4ba39d7c14b3a104c7520fb4ef39"
 
 
 def read(path):
@@ -63,14 +65,15 @@ def android(page, args, temp):
     with zipfile.ZipFile(unsigned, "a", zipfile.ZIP_DEFLATED) as z:
         z.write(temp/"classes.dex", "classes.dex")
     run(tools/"zipalign.exe", "-f", "4", unsigned, aligned)
-    key = WORK/"debug.keystore"
-    if not key.exists():
+    key = args.beta_keystore or WORK/"debug.keystore"
+    if not args.beta_keystore and not key.exists():
         run(java/"keytool.exe", "-genkeypair", "-alias", "pilot", "-keyalg", "RSA",
             "-keysize", "2048", "-keystore", key, "-storepass", "android",
             "-keypass", "android", "-validity", "3650", "-dname", "CN=Local Mayek Debug")
     signer = [java/"java.exe", "-jar", tools/"lib/apksigner.jar"]
-    apk = OUT/"Mayek-debug.apk"
-    run(*signer, "sign", "--ks", key, "--ks-pass", "pass:android", "--out", apk, aligned)
+    apk = OUT/("Mayek-beta.apk" if args.beta_keystore else "Mayek-debug.apk")
+    password = "env:MAYEK_SIGN_PASS" if args.beta_keystore else "pass:android"
+    run(*signer, "sign", "--ks", key, "--ks-pass", password, "--out", apk, aligned)
     run(*signer, "verify", "--verbose", apk)
     run(tools/"zipalign.exe", "-c", "4", apk)
     with zipfile.ZipFile(apk) as z:
@@ -85,10 +88,19 @@ if __name__ == "__main__":
     parser.add_argument("--platform", type=Path, default=WORK/"android-35")
     parser.add_argument("--tools", type=Path, default=WORK/"android-15")
     parser.add_argument("--web-only", action="store_true")
+    parser.add_argument("--out", type=Path, default=OUT)
+    parser.add_argument("--beta-keystore", type=Path,
+                        help="Sign the reviewed beta with a private keystore and MAYEK_SIGN_PASS")
     args = parser.parse_args()
-    OUT.mkdir(exist_ok=True)
+    OUT = args.out
+    OUT.mkdir(exist_ok=True, parents=True)
     weights = args.model.read_bytes()
     fingerprint = sha256(weights).hexdigest()
+    if args.beta_keystore:
+        if fingerprint != BETA_MODEL or args.web_only:
+            parser.error("The signed beta needs the reviewed Round 4 package and both clients")
+        if not args.beta_keystore.is_file() or not os.environ.get("MAYEK_SIGN_PASS"):
+            parser.error("Set MAYEK_SIGN_PASS and supply the beta keystore")
     page = OUT/"Mayek.html"
     page.write_bytes(html(weights, fingerprint))
     artifacts = [page]
@@ -96,8 +108,9 @@ if __name__ == "__main__":
         windows(page)
         with tempfile.TemporaryDirectory(dir=WORK) as d:
             android(page, args, Path(d))
-        artifacts += [OUT/"Mayek.exe", OUT/"Mayek-debug.apk"]
-    manifest = dict(pilot=True, model_sha256=fingerprint, model_bytes=len(weights),
+        artifacts += [OUT/"Mayek.exe", OUT/("Mayek-beta.apk" if args.beta_keystore else "Mayek-debug.apk")]
+    manifest = dict(version=VERSION, beta_signed=bool(args.beta_keystore),
+                    model_sha256=fingerprint, model_bytes=len(weights),
                     embedded_base64_bytes=4*((len(weights)+2)//3),
                     artifacts={p.name: sha256(p.read_bytes()).hexdigest() for p in artifacts})
     (OUT/"manifest.json").write_text(json.dumps(manifest, indent=2), encoding="utf8")
