@@ -1,0 +1,4 @@
+c68bcaf716e208be2157652f81baf05a08bcc1faa81bcbfb50067e4f2d66dab1  Mayek-Documents.zip
+d6b375741fee35ff469856ece3e4012a8c24c66064fb2d86a331962c9efe7af8  Mayek-training-source.zip
+c532e1e3843b823e3d5c000ab3fa91f4b4d23ca929a6d686915072994b5b226b  Mayek-comparison.html
+d604a79e7db1921a63f3b95b10869f4c8d794fcd2bcec7f64666dca718ddc62f  Mayek-review-data.zip
