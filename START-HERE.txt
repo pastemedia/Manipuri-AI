@@ -50,6 +50,19 @@ currency symbols stay in English for review. Check dates, approval status,
 permissions, restrictions and names against the original before circulation.
 On the command line add --genre administrative before the input file.
 
+In the medical kit, choose Medical and try examples/medical.txt or
+examples/medical-fresh.txt. The command line option is --genre medical.
+These fictional texts are language exercises. Never use the samples to
+decide treatment. Have a clinician fluent in Manipuri compare the whole
+draft with the English before relying on it. Check medicines, decimal
+points, units, allergies, test results, timing, left and right, and every
+negative. A clean review log does not establish clinical accuracy.
+
+Use separate labelled lines for identifiers, medicines and measured values.
+Some clinical lines stay in English and require manual translation. Keep
+files, review logs and personal feedback private. Use de-identified examples
+in the teaching desk. Do not publish real medical records.
+
 If .work/reader/phrasing.delta is present, the document reader also tries a
 fine-tuned model for short everyday sentences and for flagged general output.
 The log marks selected translations as IndicTrans2 adapted. A reversed

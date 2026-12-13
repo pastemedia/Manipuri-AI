@@ -216,6 +216,19 @@ BLOCKED = frozenset(
         "possible reversed obligation",
         "place or weekday changed",
         "parent changed",
+        "hospital status changed",
+        "medical action changed",
+        "medical side changed",
+        "medical negation changed",
+        "medical level changed",
+        "medical urgency lost",
+        "medical severity lost",
+        "medical unit changed",
+        "test result changed",
+        "dose frequency changed",
+        "meal timing changed",
+        "symptom changed",
+        "allergy information missing",
         "administrative negative missing",
         "administrative permission changed",
         "administrative status changed",
@@ -478,6 +491,10 @@ class Document:
             from exam import paper_stream
 
             yield from paper_stream(self, text)
+        elif getattr(self.reader, "genre", None) == "medical":
+            from clinical import stream
+
+            yield from stream(self, text)
         elif getattr(self.reader, "genre", None) == "administrative":
             from administration import stream
 
@@ -528,10 +545,14 @@ class Document:
                     continue
                 out, method, problem = cache[s]
                 out = context.apply(s, out, method)
-                if genre and method.startswith("IndicTrans2"):
+                if genre and (
+                    method.startswith("IndicTrans2")
+                    or (genre == "medical" and method == "personal")
+                ):
                     from registers import inspect, polish
 
-                    out = polish(s, out, genre)
+                    if method.startswith("IndicTrans2"):
+                        out = polish(s, out, genre)
                     problem = inspect(s, out, problem, genre)
                 else:
                     problem = document_review(s, out, problem)

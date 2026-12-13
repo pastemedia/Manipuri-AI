@@ -11,6 +11,9 @@ and the references have no independent teacher or examination board approval.
 The optional administrative.delta adapts the everyday reader using AI-written
 administrative examples, corrections and BPCC replay. The sample correspondence
 is fictional. No government, translator or language authority has certified it.
+The optional medical.delta adapts the everyday reader using original AI-written
+language exercises and BPCC replay. The medical notes and examples are
+fictional and have no independent clinical validation.
 The example reports and interviews are fictional.
 The original reader weights remain available for general translation.
 See THIRD-PARTY-NOTICES.txt for BPCC and font credits.

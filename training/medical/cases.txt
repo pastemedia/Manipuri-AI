@@ -1,0 +1,39 @@
+OUTPATIENT NOTE|ꯑꯥꯎꯠꯄꯦꯁꯦꯟꯠ ꯅꯣꯠ
+Patient ID: OP-024/A|ꯑꯅꯥꯕꯒꯤ ꯑꯥꯏꯗꯤ: OP-024/A
+Date: 14/08/2026|ꯇꯥꯡ: 14/08/2026
+|The patient has had a headache for 2 days.|ꯑꯅꯥꯕ ꯑꯗꯨꯒꯤ ꯀꯣꯛ ꯆꯤꯛꯂꯛꯄ ꯅꯨꯃꯤꯠ 2 ꯁꯨꯔꯦ꯫
+|The pain started yesterday morning.|ꯉꯔꯥꯡ ꯑꯌꯨꯛꯇꯒꯤ ꯅꯥꯕ ꯍꯧꯈꯤ꯫
+|The patient has not vomited.|ꯑꯅꯥꯕ ꯑꯗꯨ ꯑꯣꯗ꯭ꯔꯤ꯫
+|There is no history of head injury.|ꯃꯃꯥꯡꯗ ꯀꯣꯛꯇ ꯑꯁꯣꯛꯄ ꯐꯪꯈꯤꯕ ꯂꯩꯇꯦ꯫
+|The doctor advised the patient to rest.|ꯗꯣꯛꯇꯔꯅ ꯑꯅꯥꯕ ꯑꯗꯨꯕꯨ ꯄꯣꯊꯥꯅꯕ ꯇꯥꯛꯈꯤ꯫
+
+LABORATORY REPORT|ꯂꯦꯕꯣꯔꯦꯇꯔꯤ ꯔꯤꯄꯣꯔꯠ
+Sample ID: LAB-96/26|ꯁꯦꯝꯄꯜꯒꯤ ꯑꯥꯏꯗꯤ: LAB-96/26
+Time: 09:30 AM|ꯃꯇꯝ: 09:30 AM
+|The blood sample was collected this morning.|ꯉꯁꯤ ꯑꯌꯨꯛꯇ ꯏꯒꯤ ꯁꯦꯝꯄꯜ ꯑꯗꯨ ꯂꯧꯈꯤ꯫
+|The blood sugar level is high.|ꯏꯗ ꯌꯥꯎꯕ ꯆꯤꯅꯤꯒꯤ ꯆꯥꯡ ꯋꯥꯡꯏ꯫
+|The urine test result is normal.|ꯌꯨꯔꯤꯟ ꯆꯥꯡꯌꯦꯡꯒꯤ ꯔꯤꯖꯜꯠ ꯑꯗꯨ ꯅꯣꯔꯃꯦꯜꯅꯤ꯫
+|A repeat blood test is recommended.|ꯏ ꯑꯃꯨꯛ ꯆꯥꯡꯌꯦꯡ ꯇꯧꯅꯕ ꯄꯥꯎꯇꯥꯛ ꯄꯤꯔꯤ꯫
+|Please discuss the results with your doctor.|ꯔꯤꯖꯜꯠꯁꯤꯡ ꯑꯗꯨꯒꯤ ꯃꯇꯥꯡꯗ ꯑꯗꯣꯝꯒꯤ ꯗꯣꯛꯇꯔꯒ ꯈꯟꯅꯕꯤꯌꯨ꯫
+
+DISCHARGE SUMMARY|ꯍꯣꯁꯄꯤꯇꯥꯜꯗꯒꯤ ꯊꯥꯗꯣꯛꯄꯒꯤ ꯋꯥꯔꯣꯜ ꯑꯇꯦꯟꯕ
+Ward: 4B|ꯋꯥꯔꯗ: 4B
+|The patient was admitted to the hospital on Friday.|ꯏꯔꯥꯏ ꯅꯨꯃꯤꯠꯇ ꯑꯅꯥꯕ ꯑꯗꯨꯕꯨ ꯍꯣꯁꯄꯤꯇꯥꯜꯗ ꯍꯥꯞꯈꯤ꯫
+|The patient had severe abdominal pain.|ꯑꯅꯥꯕ ꯑꯗꯨꯒꯤ ꯄꯨꯛ ꯌꯥꯝꯅ ꯅꯥꯈꯤ꯫
+|The pain has decreased.|ꯅꯥꯕ ꯑꯗꯨ ꯍꯟꯊꯔꯦ꯫
+|The patient can now eat and drink.|ꯍꯧꯖꯤꯛ ꯑꯅꯥꯕ ꯑꯗꯨ ꯆꯥꯕ ꯊꯛꯄ ꯉꯝꯂꯦ꯫
+|The patient was discharged today.|ꯉꯁꯤ ꯑꯅꯥꯕ ꯑꯗꯨꯕꯨ ꯍꯣꯁꯄꯤꯇꯥꯜꯗꯒꯤ ꯊꯥꯗꯣꯛꯈꯤ꯫
+
+MEDICINE SAFETY|ꯍꯤꯗꯥꯛ ꯁꯤꯖꯤꯟꯅꯕꯗ ꯆꯦꯛꯁꯤꯟꯒꯗꯕꯁꯤꯡ
+1. |Read the label carefully.|ꯂꯦꯕꯦꯜ ꯑꯗꯨ ꯆꯦꯛꯁꯤꯟꯅ ꯄꯥꯕꯤꯌꯨ꯫
+2. |Check the expiry date before use.|ꯁꯤꯖꯤꯟꯅꯗ꯭ꯔꯤꯉꯩ ꯃꯃꯥꯡꯗ ꯃꯇꯝ ꯂꯣꯏꯒꯗꯕ ꯇꯥꯡ ꯑꯗꯨ ꯌꯦꯡꯕꯤꯌꯨ꯫
+3. |Do not use expired medicines.|ꯃꯇꯝ ꯂꯣꯏꯔꯕ ꯍꯤꯗꯥꯛꯁꯤꯡ ꯁꯤꯖꯤꯟꯅꯒꯅꯨ꯫
+4. |Do not change the dose without consulting your doctor.|ꯑꯗꯣꯝꯒꯤ ꯗꯣꯛꯇꯔꯒ ꯇꯥꯟꯅꯗꯅ ꯍꯤꯗꯥꯛꯀꯤ ꯆꯥꯡ ꯍꯣꯡꯒꯅꯨ꯫
+5. |Ask the pharmacist if you have any questions.|ꯍꯪꯅꯤꯡꯕ ꯂꯩꯔꯕꯗꯤ ꯐꯥꯔꯃꯥꯁꯤꯁ꯭ꯠꯇ ꯍꯪꯕꯤꯌꯨ꯫
+
+WOUND CARE|ꯑꯁꯣꯛꯄ ꯃꯐꯝ ꯌꯦꯡꯁꯤꯟꯕ
+|The wound is on the left leg.|ꯑꯁꯣꯛꯄ ꯃꯐꯝ ꯑꯗꯨ ꯑꯣꯏꯔꯣꯝꯒꯤ ꯈꯣꯡꯗ ꯂꯩ꯫
+|The bleeding has stopped.|ꯏ ꯇꯥꯕ ꯂꯦꯞꯂꯦ꯫
+|There is no swelling.|ꯄꯣꯝꯕ ꯂꯩꯇꯦ꯫
+|The nurse changed the dressing.|ꯅꯔꯁꯅ ꯑꯁꯣꯛꯄ ꯃꯐꯝ ꯑꯗꯨꯗ ꯄꯨꯟꯂꯤꯕ ꯐꯤ ꯑꯗꯨ ꯍꯣꯡꯈꯤ꯫
+|If the wound starts bleeding again, seek medical help.|ꯑꯁꯣꯛꯄ ꯃꯐꯝ ꯑꯗꯨꯗꯒꯤ ꯏ ꯑꯃꯨꯛ ꯇꯥꯔꯛꯂꯕꯗꯤ ꯗꯣꯛꯇꯔꯒꯤ ꯃꯇꯦꯡ ꯂꯧꯕꯤꯌꯨ꯫

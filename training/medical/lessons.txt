@@ -1,0 +1,65 @@
+What brings you to the clinic today?|ꯉꯁꯤ ꯑꯗꯣꯝ ꯀꯔꯤꯒꯤ ꯀ꯭ꯂꯤꯅꯤꯛꯇ ꯂꯥꯛꯂꯤꯕꯅꯣ?
+Where does it hurt?|ꯀꯗꯥꯏꯗ ꯅꯥꯕꯒꯦ?
+When did the pain start?|ꯅꯥꯕ ꯑꯗꯨ ꯀꯔꯝꯕ ꯃꯇꯝꯗꯒꯤ ꯍꯧꯈꯤꯕꯅꯣ?
+Do you have a fever?|ꯑꯗꯣꯝ ꯂꯥꯏꯍꯧꯔꯤꯕ꯭ꯔꯥ?
+Do you have a headache?|ꯑꯗꯣꯝꯒꯤ ꯀꯣꯛ ꯆꯤꯛꯂꯤꯕ꯭ꯔꯥ?
+Do you have chest pain?|ꯑꯗꯣꯝꯒꯤ ꯊꯕꯛ ꯅꯥꯔꯤꯕ꯭ꯔꯥ?
+Are you having difficulty breathing?|ꯑꯗꯣꯝ ꯁꯣꯔ ꯍꯣꯟꯕꯗ ꯋꯥꯔꯤꯕ꯭ꯔꯥ?
+Are you taking any medicines?|ꯑꯗꯣꯝꯅ ꯍꯤꯗꯥꯛ ꯀꯔꯤꯒꯨꯝꯕ ꯑꯃ ꯆꯥꯔꯤꯕ꯭ꯔꯥ?
+Are you allergic to any medicine?|ꯑꯗꯣꯝꯗ ꯍꯤꯗꯥꯛ ꯀꯔꯤꯒꯨꯝꯕ ꯑꯃꯒꯤ ꯑꯦꯂꯔꯖꯤ ꯂꯩꯕ꯭ꯔꯥ?
+Have you had this problem before?|ꯑꯗꯣꯝꯗ ꯑꯋꯥꯕ ꯑꯁꯤ ꯃꯃꯥꯡꯗꯁꯨ ꯊꯣꯛꯈꯤꯕ꯭ꯔꯥ?
+
+I have had a fever for 3 days.|ꯑꯩ ꯂꯥꯏꯍꯧꯔꯛꯄ ꯅꯨꯃꯤꯠ 3 ꯁꯨꯔꯦ꯫
+I have a severe headache.|ꯑꯩꯒꯤ ꯀꯣꯛ ꯌꯥꯝꯅ ꯆꯤꯛꯂꯤ꯫
+My stomach hurts.|ꯑꯩꯒꯤ ꯄꯨꯛ ꯅꯥꯔꯤ꯫
+My throat hurts when I swallow.|ꯑꯩꯅ ꯂꯣꯠꯄ ꯃꯇꯝꯗ ꯑꯩꯒꯤ ꯈꯅꯥꯎ ꯅꯥꯏ꯫
+I feel dizzy.|ꯑꯩꯒꯤ ꯀꯣꯛ ꯉꯥꯎꯔꯤ꯫
+I feel like vomiting.|ꯑꯩ ꯑꯣꯅꯤꯡꯕ ꯐꯥꯎꯔꯤ꯫
+I have difficulty breathing.|ꯑꯩ ꯁꯣꯔ ꯍꯣꯟꯕꯗ ꯋꯥꯔꯤ꯫
+I do not have a fever.|ꯑꯩ ꯂꯥꯏꯍꯧꯗꯦ꯫
+I have no chest pain.|ꯑꯩꯒꯤ ꯊꯕꯛ ꯅꯥꯗꯦ꯫
+The pain is worse at night.|ꯅꯨꯃꯤꯗꯥꯡꯗ ꯍꯦꯟꯅ ꯅꯥꯏ꯫
+
+Please sit down.|ꯐꯝꯕꯤꯌꯨ꯫
+Please open your mouth.|ꯑꯗꯣꯝꯒꯤ ꯆꯤꯟ ꯍꯥꯡꯕꯤꯌꯨ꯫
+Please take a deep breath.|ꯁꯣꯔ ꯂꯨꯕ ꯑꯃ ꯍꯣꯟꯕꯤꯌꯨ꯫
+Please show me where it hurts.|ꯀꯗꯥꯏꯗ ꯅꯥꯕꯒꯦ ꯍꯥꯏꯕ ꯑꯩꯉꯣꯟꯗ ꯎꯠꯄꯤꯌꯨ꯫
+Please tell me if it hurts.|ꯅꯥꯔꯕꯗꯤ ꯑꯩꯉꯣꯟꯗ ꯍꯥꯏꯕꯤꯌꯨ꯫
+The nurse will check your blood pressure.|ꯅꯔꯁꯅ ꯑꯗꯣꯝꯒꯤ ꯕ꯭ꯂꯗ ꯄ꯭ꯔꯦꯁꯔ ꯌꯦꯡꯒꯅꯤ꯫
+The doctor examined the patient.|ꯗꯣꯛꯇꯔꯅ ꯑꯅꯥꯕ ꯑꯗꯨꯕꯨ ꯌꯦꯡꯈꯤ꯫
+The nurse checked the patient's weight.|ꯅꯔꯁꯅ ꯑꯅꯥꯕ ꯑꯗꯨꯒꯤ ꯑꯔꯨꯝꯕ ꯋꯥꯡꯈꯤ꯫
+The patient can speak.|ꯑꯅꯥꯕ ꯑꯗꯨ ꯋꯥ ꯉꯥꯡꯕ ꯉꯝꯃꯤ꯫
+The patient cannot speak.|ꯑꯅꯥꯕ ꯑꯗꯨ ꯋꯥ ꯉꯥꯡꯕ ꯉꯝꯗꯦ꯫
+
+A blood test is needed.|ꯏ ꯆꯥꯡꯌꯦꯡ ꯇꯧꯕ ꯃꯊꯧ ꯇꯥꯏ꯫
+The blood test was done yesterday.|ꯉꯔꯥꯡ ꯏ ꯆꯥꯡꯌꯦꯡ ꯇꯧꯈꯤ꯫
+The test result is positive.|ꯆꯥꯡꯌꯦꯡꯒꯤ ꯔꯤꯖꯜꯠ ꯑꯗꯨ ꯄꯣꯖꯤꯇꯤꯚꯅꯤ꯫
+The test result is negative.|ꯆꯥꯡꯌꯦꯡꯒꯤ ꯔꯤꯖꯜꯠ ꯑꯗꯨ ꯅꯦꯒꯦꯇꯤꯚꯅꯤ꯫
+The results are not yet available.|ꯔꯤꯖꯜꯠꯁꯤꯡ ꯑꯗꯨ ꯐꯪꯗ꯭ꯔꯤ꯫
+The doctor will explain the results.|ꯗꯣꯛꯇꯔꯅ ꯔꯤꯖꯜꯠꯁꯤꯡ ꯑꯗꯨ ꯁꯟꯗꯣꯛꯅ ꯇꯥꯛꯄꯤꯒꯅꯤ꯫
+Please bring your previous reports.|ꯑꯗꯣꯝꯒꯤ ꯃꯃꯥꯡꯒꯤ ꯔꯤꯄꯣꯔꯠꯁꯤꯡ ꯄꯨꯔꯛꯄꯤꯌꯨ꯫
+Your blood pressure is high.|ꯑꯗꯣꯝꯒꯤ ꯕ꯭ꯂꯗ ꯄ꯭ꯔꯦꯁꯔ ꯋꯥꯡꯏ꯫
+Your blood pressure is low.|ꯑꯗꯣꯝꯒꯤ ꯕ꯭ꯂꯗ ꯄ꯭ꯔꯦꯁꯔ ꯅꯦꯝꯃꯤ꯫
+The diagnosis has not been confirmed.|ꯂꯥꯏꯅꯥ ꯀꯔꯤꯅꯣ ꯍꯥꯏꯕ ꯑꯗꯨ ꯆꯨꯝꯃꯤ ꯍꯥꯏꯅ ꯂꯦꯞꯊꯣꯛꯇ꯭ꯔꯤ꯫
+
+Take this medicine after meals.|ꯆꯥꯛ ꯆꯥꯔꯕ ꯃꯇꯨꯡꯗ ꯍꯤꯗꯥꯛ ꯑꯁꯤ ꯆꯥꯕꯤꯌꯨ꯫
+Take this medicine before meals.|ꯆꯥꯛ ꯆꯥꯗ꯭ꯔꯤꯉꯩ ꯃꯃꯥꯡꯗ ꯍꯤꯗꯥꯛ ꯑꯁꯤ ꯆꯥꯕꯤꯌꯨ꯫
+Take 1 tablet once a day.|ꯅꯨꯃꯤꯠ ꯑꯃꯗ ꯑꯃꯨꯛꯇ ꯒꯨꯂꯤ 1 ꯆꯥꯕꯤꯌꯨ꯫
+Take 1 tablet twice a day.|ꯅꯨꯃꯤꯠ ꯑꯃꯗ ꯑꯅꯤꯔꯛ ꯒꯨꯂꯤ 1 ꯆꯥꯕꯤꯌꯨ꯫
+Do not take a double dose.|ꯍꯤꯗꯥꯛ ꯑꯅꯤ ꯁꯔꯨꯛ ꯑꯃꯨꯛꯇ ꯆꯥꯒꯅꯨ꯫
+Do not share your medicine with others.|ꯑꯗꯣꯝꯒꯤ ꯍꯤꯗꯥꯛ ꯃꯤ ꯑꯇꯩꯗ ꯆꯥꯅꯕ ꯄꯤꯒꯅꯨ꯫
+Keep this medicine out of the reach of children.|ꯑꯉꯥꯡꯁꯤꯡꯅ ꯐꯥꯎꯕ ꯉꯝꯗꯕ ꯃꯐꯝꯗ ꯍꯤꯗꯥꯛ ꯑꯁꯤ ꯊꯝꯕꯤꯌꯨ꯫
+This medicine may cause drowsiness.|ꯍꯤꯗꯥꯛ ꯑꯁꯤꯅ ꯇꯨꯝꯂꯥꯛꯍꯟꯕ ꯌꯥꯏ꯫
+Do not drive if you feel sleepy.|ꯇꯨꯝꯂꯥꯛꯂꯕꯗꯤ ꯒꯥꯔꯤ ꯊꯧꯒꯅꯨ꯫
+Please tell the doctor about any allergies.|ꯑꯦꯂꯔꯖꯤ ꯀꯔꯤꯒꯨꯝꯕ ꯂꯩꯔꯕꯗꯤ ꯗꯣꯛꯇꯔꯗ ꯍꯥꯏꯕꯤꯌꯨ꯫
+
+Wash your hands with soap and water.|ꯁꯥꯕꯨꯟ ꯑꯃꯁꯨꯡ ꯏꯁꯤꯡꯅ ꯈꯨꯠ ꯍꯥꯝꯕꯤꯌꯨ꯫
+Keep the wound clean and dry.|ꯑꯁꯣꯛꯄ ꯃꯐꯝ ꯑꯗꯨ ꯁꯦꯡꯅ ꯑꯃꯁꯨꯡ ꯀꯪꯅ ꯊꯝꯕꯤꯌꯨ꯫
+Do not touch the wound.|ꯑꯁꯣꯛꯄ ꯃꯐꯝ ꯑꯗꯨ ꯊꯦꯡꯒꯅꯨ꯫
+Please return to the clinic in 7 days.|ꯅꯨꯃꯤꯠ 7 ꯁꯨꯔꯕ ꯃꯇꯨꯡꯗ ꯀ꯭ꯂꯤꯅꯤꯛꯇ ꯑꯃꯨꯛ ꯂꯥꯛꯄꯤꯌꯨ꯫
+Your next appointment is on Monday.|ꯑꯗꯣꯝꯒꯤ ꯃꯊꯪꯒꯤ ꯑꯦꯞꯄꯣꯏꯟꯇꯃꯦꯟꯠ ꯑꯗꯨ ꯅꯤꯡꯊꯧꯀꯥꯕ ꯅꯨꯃꯤꯠꯇꯅꯤ꯫
+Please bring your prescription.|ꯑꯗꯣꯝꯒꯤ ꯍꯤꯗꯥꯛ ꯆꯦ ꯄꯨꯔꯛꯄꯤꯌꯨ꯫
+Call an ambulance immediately.|ꯈꯨꯗꯛꯇ ꯑꯦꯝꯕꯨꯂꯦꯟꯁ ꯀꯧꯕꯤꯌꯨ꯫
+Go to the nearest hospital immediately.|ꯈꯨꯗꯛꯇ ꯈ꯭ꯋꯥꯏꯗꯒꯤ ꯅꯛꯄ ꯍꯣꯁꯄꯤꯇꯥꯜꯗ ꯆꯠꯄꯤꯌꯨ꯫
+If the pain gets worse, contact your doctor.|ꯍꯦꯟꯅ ꯅꯥꯔꯛꯂꯕꯗꯤ ꯑꯗꯣꯝꯒꯤ ꯗꯣꯛꯇꯔꯒ ꯄꯥꯎ ꯐꯥꯎꯕꯤꯌꯨ꯫
+If you have difficulty breathing, seek medical help immediately.|ꯁꯣꯔ ꯍꯣꯟꯕꯗ ꯋꯥꯔꯕꯗꯤ ꯈꯨꯗꯛꯇ ꯗꯣꯛꯇꯔꯒꯤ ꯃꯇꯦꯡ ꯂꯧꯕꯤꯌꯨ꯫

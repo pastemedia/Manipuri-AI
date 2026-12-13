@@ -17,6 +17,7 @@ EXTRA = [
     "training/registers.py",
     "training/exam.py",
     "training/administration.py",
+    "training/clinical.py",
     "training/reader_update.py",
     ".work/specialist/weights.pt",
     ".work/specialist/forms.json",
@@ -83,6 +84,14 @@ def build(out, reader=None):
                     "examples/administrative-fresh.txt",
                     notices(name="fresh").encode("utf8"),
                 )
+            if (reader / "medical.delta").exists():
+                from medical_data import document as clinical_text
+
+                delta = (reader / "medical.delta").read_bytes()
+                apply_update((reader / "model.bin").read_bytes(), delta)
+                add(".work/reader/medical.delta", delta)
+                add("examples/medical.txt", clinical_text("cases").encode("utf8"))
+                add("examples/medical-fresh.txt", clinical_text("fresh").encode("utf8"))
         examples = {"article": "library", "test": "school", "market": "market"}
         if reader:
             examples.update(

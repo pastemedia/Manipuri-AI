@@ -1,0 +1,11 @@
+|Do you feel dizzy?|ꯑꯗꯣꯝꯒꯤ ꯀꯣꯛ ꯉꯥꯎꯔꯤꯕ꯭ꯔꯥ?
+|I do not feel dizzy.|ꯑꯩꯒꯤ ꯀꯣꯛ ꯉꯥꯎꯗꯦ꯫
+|Does your stomach hurt?|ꯑꯗꯣꯝꯒꯤ ꯄꯨꯛ ꯅꯥꯔꯤꯕ꯭ꯔꯥ?
+|I have not vomited.|ꯑꯩ ꯑꯣꯗ꯭ꯔꯤ꯫
+|My father has diabetes.|ꯑꯩꯒꯤ ꯏꯄꯥꯗ ꯗꯥꯏꯕꯤꯇꯤꯁ ꯂꯩ꯫
+
+|The doctor examined the child.|ꯗꯣꯛꯇꯔꯅ ꯑꯉꯥꯡ ꯑꯗꯨꯕꯨ ꯌꯦꯡꯈꯤ꯫
+|The child's left hand is swollen.|ꯑꯉꯥꯡ ꯑꯗꯨꯒꯤ ꯑꯣꯏꯔꯣꯝꯒꯤ ꯈꯨꯠ ꯄꯣꯝꯂꯤ꯫
+|The child can eat and drink.|ꯑꯉꯥꯡ ꯑꯗꯨ ꯆꯥꯕ ꯊꯛꯄ ꯉꯝꯃꯤ꯫
+|The blood test result is negative.|ꯏ ꯆꯥꯡꯌꯦꯡꯒꯤ ꯔꯤꯖꯜꯠ ꯑꯗꯨ ꯅꯦꯒꯦꯇꯤꯚꯅꯤ꯫
+|Please bring the child back tomorrow.|ꯍꯌꯦꯡ ꯑꯉꯥꯡ ꯑꯗꯨꯕꯨ ꯑꯃꯨꯛ ꯄꯨꯔꯛꯄꯤꯌꯨ꯫

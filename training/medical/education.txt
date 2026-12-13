@@ -1,0 +1,38 @@
+High blood pressure often has no symptoms.|ꯕ꯭ꯂꯗ ꯄ꯭ꯔꯦꯁꯔ ꯋꯥꯡꯕꯗ ꯑꯌꯥꯝꯕ ꯃꯇꯝꯗ ꯂꯥꯏꯑꯣꯡ ꯊꯣꯛꯇꯦ꯫
+High blood pressure can damage the kidneys.|ꯕ꯭ꯂꯗ ꯄ꯭ꯔꯦꯁꯔ ꯋꯥꯡꯕꯅ ꯀꯤꯗꯅꯤꯗ ꯑꯃꯥꯡ ꯑꯇꯥ ꯄꯤꯕ ꯌꯥꯏ꯫
+Diabetes is a chronic disease.|ꯗꯥꯏꯕꯤꯇꯤꯁ ꯑꯁꯤ ꯃꯇꯝ ꯀꯨꯏꯅ ꯅꯥꯕ ꯂꯥꯏꯅꯥ ꯑꯃꯅꯤ꯫
+Do you have diabetes?|ꯑꯗꯣꯝꯗ ꯗꯥꯏꯕꯤꯇꯤꯁ ꯂꯩꯕ꯭ꯔꯥ?
+My mother has diabetes.|ꯑꯩꯒꯤ ꯏꯃꯥꯗ ꯗꯥꯏꯕꯤꯇꯤꯁ ꯂꯩ꯫
+Low blood sugar can cause dizziness.|ꯏꯗ ꯌꯥꯎꯕ ꯆꯤꯅꯤꯒꯤ ꯆꯥꯡ ꯅꯦꯝꯕꯅ ꯀꯣꯛ ꯉꯥꯎꯍꯟꯕ ꯌꯥꯏ꯫
+Regular exercise is good for the heart.|ꯆꯪ ꯅꯥꯏꯅ ꯍꯛꯆꯥꯡ ꯁꯥꯖꯤꯟꯅꯕ ꯑꯁꯤ ꯊꯃꯣꯏꯒꯤꯗꯃꯛ ꯐꯩ꯫
+The patient has a history of heart disease.|ꯑꯅꯥꯕ ꯑꯗꯨꯗ ꯃꯃꯥꯡꯗ ꯊꯃꯣꯏꯒꯤ ꯂꯥꯏꯅꯥ ꯂꯩꯈꯤ꯫
+The heart pumps blood to all parts of the body.|ꯊꯃꯣꯏꯅ ꯍꯛꯆꯥꯡꯒꯤ ꯃꯐꯝ ꯄꯨꯝꯅꯃꯛꯇ ꯏ ꯊꯥꯗꯣꯛꯏ꯫
+The kidneys remove waste from the blood.|ꯀꯤꯗꯅꯤꯅ ꯏꯗ ꯌꯥꯎꯕ ꯀꯥꯟꯅꯗ꯭ꯔꯕ ꯄꯣꯠꯁꯤꯡ ꯂꯧꯊꯣꯛꯏ꯫
+
+The doctor explained the benefits and risks of the operation.|ꯗꯣꯛꯇꯔꯅ ꯑꯣꯄꯔꯦꯁꯟ ꯇꯧꯕꯒꯤ ꯀꯥꯟꯅꯕ ꯑꯃꯁꯨꯡ ꯈꯨꯗꯣꯡꯊꯤꯕꯁꯤꯡ ꯁꯟꯗꯣꯛꯅ ꯇꯥꯛꯈꯤ꯫
+You may ask questions before signing the form.|ꯐꯣꯔꯝ ꯑꯗꯨꯗ ꯈꯨꯠꯌꯦꯛ ꯄꯤꯗ꯭ꯔꯤꯉꯩ ꯃꯃꯥꯡꯗ ꯑꯗꯣꯝꯅ ꯋꯥꯍꯪ ꯍꯪꯕ ꯌꯥꯏ꯫
+You have the right to refuse treatment.|ꯂꯥꯌꯦꯡꯕ ꯌꯥꯗꯕꯒꯤ ꯍꯛ ꯑꯗꯣꯝꯗ ꯂꯩ꯫
+You can change your decision at any time.|ꯑꯗꯣꯝꯅ ꯃꯇꯝ ꯑꯃꯇꯗ ꯑꯗꯣꯝꯒꯤ ꯐꯤꯔꯦꯞ ꯍꯣꯡꯕ ꯌꯥꯏ꯫
+I understand the risks.|ꯑꯩꯅ ꯈꯨꯗꯣꯡꯊꯤꯕꯁꯤꯡ ꯑꯗꯨ ꯈꯪꯂꯩ꯫
+I agree to the treatment.|ꯑꯩꯅ ꯂꯥꯌꯦꯡꯕ ꯑꯗꯨ ꯌꯥꯔꯦ꯫
+I do not agree to the treatment.|ꯑꯩꯅ ꯂꯥꯌꯦꯡꯕ ꯑꯗꯨ ꯌꯥꯗꯦ꯫
+The patient has not given consent.|ꯑꯅꯥꯕ ꯑꯗꯨꯅ ꯑꯌꯥꯕ ꯄꯤꯗ꯭ꯔꯤ꯫
+Please explain the procedure again.|ꯀꯔꯝꯅ ꯇꯧꯒꯗꯒꯦ ꯍꯥꯏꯕ ꯑꯗꯨ ꯑꯃꯨꯛ ꯁꯟꯗꯣꯛꯅ ꯇꯥꯛꯄꯤꯌꯨ꯫
+I need an interpreter.|ꯑꯩꯗꯤ ꯂꯣꯟ ꯍꯟꯕ ꯃꯤ ꯑꯃ ꯃꯊꯧ ꯇꯥꯏ꯫
+
+Are you pregnant?|ꯑꯗꯣꯝ ꯃꯤꯔꯣꯜꯂꯤꯕ꯭ꯔꯥ?
+How many months pregnant are you?|ꯑꯗꯣꯝ ꯃꯤꯔꯣꯜꯂꯛꯄ ꯊꯥ ꯀꯌꯥ ꯁꯨꯔꯕꯒꯦ?
+Please bring the child's vaccination card.|ꯑꯉꯥꯡ ꯑꯗꯨꯒꯤ ꯚꯦꯛꯁꯤꯅꯦꯁꯟ ꯀꯥꯔꯗ ꯄꯨꯔꯛꯄꯤꯌꯨ꯫
+The child is not eating well.|ꯑꯉꯥꯡ ꯑꯗꯨ ꯐꯖꯅ ꯆꯥꯗꯦ꯫
+The child has been vomiting since morning.|ꯑꯉꯥꯡ ꯑꯗꯨ ꯑꯌꯨꯛꯇꯒꯤ ꯑꯣꯔꯛꯂꯤ꯫
+The patient vomited twice.|ꯑꯅꯥꯕ ꯑꯗꯨ ꯑꯅꯤꯔꯛ ꯑꯣꯈꯤ꯫
+The child feels like vomiting.|ꯑꯉꯥꯡ ꯑꯗꯨ ꯑꯣꯅꯤꯡꯕ ꯐꯥꯎꯔꯤ꯫
+The swelling has decreased.|ꯄꯣꯝꯕ ꯑꯗꯨ ꯍꯟꯊꯔꯦ꯫
+The bleeding has not stopped.|ꯏ ꯇꯥꯕ ꯂꯦꯞꯇ꯭ꯔꯤ꯫
+The patient needs urgent medical attention.|ꯑꯅꯥꯕ ꯑꯗꯨꯕꯨ ꯈꯨꯗꯛꯇ ꯂꯥꯌꯦꯡꯕ ꯃꯊꯧ ꯇꯥꯏ꯫
+
+Please collect your test results on Friday.|ꯏꯔꯥꯏ ꯅꯨꯃꯤꯠꯇ ꯑꯗꯣꯝꯒꯤ ꯆꯥꯡꯌꯦꯡꯒꯤ ꯔꯤꯖꯜꯠꯁꯤꯡ ꯂꯧꯕꯤꯌꯨ꯫
+Please inform the nurse if the pain returns.|ꯑꯃꯨꯛ ꯅꯥꯔꯛꯂꯕꯗꯤ ꯅꯔꯁꯗ ꯍꯥꯏꯕꯤꯌꯨ꯫
+Please keep a record of your blood pressure.|ꯑꯗꯣꯝꯒꯤ ꯕ꯭ꯂꯗ ꯄ꯭ꯔꯦꯁꯔ ꯏꯊꯝꯕꯤꯌꯨ꯫
+When should I come back for a check-up?|ꯑꯩ ꯀꯔꯝꯕ ꯃꯇꯝꯗ ꯑꯃꯨꯛ ꯆꯥꯡꯌꯦꯡ ꯇꯧꯅꯕ ꯂꯥꯛꯀꯗꯒꯦ?
+Please return to the hospital if the symptoms get worse.|ꯂꯥꯏꯑꯣꯡꯁꯤꯡ ꯍꯦꯟꯅ ꯐꯠꯇꯔꯛꯂꯕꯗꯤ ꯍꯣꯁꯄꯤꯇꯥꯜꯗ ꯑꯃꯨꯛ ꯂꯥꯛꯄꯤꯌꯨ꯫
