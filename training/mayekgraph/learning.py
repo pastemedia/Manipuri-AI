@@ -304,6 +304,7 @@ def tune(
     epochs=2,
     lr=1.5e-5,
     conservative=False,
+    verify_pairs=False,
 ):
     """Explicit CPU experiment. Never install or overwrite an existing checkpoint."""
     import shutil
@@ -324,6 +325,10 @@ def tune(
             graph, blocked, count=count, seed=seed, replay_factor=replay_factor
         )
     )
+    if verify_pairs:
+        from mayekverify import verify
+
+        rows = [row for row in rows if not verify(row["en"], row["mni"])]
     if not any(r["kind"] == "replay" for r in rows) or not any(
         r["kind"] == "practice" for r in rows
     ):

@@ -1,0 +1,262 @@
+"""Incrementally stage bilingual lessons for MayekGraph review."""
+
+import argparse
+import csv
+import hashlib
+import io
+import itertools
+import json
+import re
+import zipfile
+from collections import Counter
+from pathlib import Path
+
+from feedback import eligible
+from mayekgraph.store import LICENSES, Graph, key, norm
+from mayekverify import verify
+from mayekweb import LIMIT, fetch
+
+FORMATS = {".txt", ".md", ".csv", ".tsv", ".jsonl", ".pdf", ".docx"}
+
+
+def paragraphs(data, ext):
+    if ext == ".pdf":
+        from pypdf import PdfReader
+
+        for page in PdfReader(io.BytesIO(data)).pages:
+            yield from (page.extract_text() or "").splitlines()
+            yield ""
+    elif ext == ".docx":
+        from defusedxml.ElementTree import fromstring
+
+        with zipfile.ZipFile(io.BytesIO(data)) as archive:
+            item = archive.getinfo("word/document.xml")
+            if item.file_size > LIMIT:
+                raise ValueError("Oversized Word document")
+            for p in fromstring(archive.read(item)).iter(
+                "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}p"
+            ):
+                yield "".join(t.text or "" for t in p.findall(".//{*}t"))
+    else:
+        yield from data.decode("utf-8-sig").splitlines()
+
+
+def pairs(data, ext):
+    if ext in (".csv", ".tsv", ".jsonl"):
+        stream = io.StringIO(data.decode("utf-8-sig"), newline="")
+        rows = (
+            (json.loads(s) for s in stream if s.strip())
+            if ext == ".jsonl"
+            else csv.DictReader(stream, delimiter="," if ext == ".csv" else "\t")
+        )
+        for row in rows:
+            if not isinstance(row, dict):
+                raise TypeError("Expected named bilingual fields")
+            fields = {key(k): v for k, v in row.items() if k}
+
+            def get(names, fields=fields):
+                return next(
+                    (fields[k] for k in names if isinstance(fields.get(k), str)), ""
+                )
+
+            yield (
+                get(("en", "english", "english word")),
+                get(("mni", "mayek", "meitei mayek", "manipuri (meitei mayek)")),
+            )
+        return
+    pending = ""
+    for line in paragraphs(data, ext):
+        s = line.strip().strip("*").strip()
+        if not s or s.startswith("#") or s == "---":
+            pending = ""
+            continue
+        if s.endswith(":") and ("English" in s or "Manipuri" in s or "ꯃꯩꯇꯩ" in s):
+            continue
+        cells = [v.strip() for v in re.split(r"[|\t]", s.strip("|"))]
+        if len(cells) > 1:
+            pending = ""
+            for x, y in itertools.pairwise(cells):
+                if re.search("[A-Za-z]", x) and re.search("[ꯀ-ꯚ]", y):
+                    yield x, y
+                    break
+        elif re.search("[ꯀ-ꯚ]", s):
+            if pending:
+                yield pending, s
+            pending = ""
+        else:
+            pending = s if re.search("[A-Za-z]", s) else ""
+
+
+def stage(g, origin, licence, data, ext):
+    if len(data) > LIMIT or ext not in FORMATS:
+        raise ValueError("Unsupported or oversized material")
+    checksum = hashlib.sha256(data).hexdigest()
+    if g.db.execute(
+        "SELECT 1 FROM source WHERE origin=? AND licence=? AND digest=?",
+        (origin, licence, checksum),
+    ).fetchone():
+        return {"unchanged": 1}
+    src = g.register(origin, licence, checksum)
+    stats = Counter()
+    for i, (x, y) in enumerate(pairs(data, ext), 1):
+        if i > 50000:
+            raise ValueError("Too many rows")
+        x, y = norm(x), norm(y)
+        if not x or not y or max(len(x), len(y)) > 6000 or "\ufffd" in x + y:
+            stats["invalid"] += 1
+            continue
+        flags = verify(x, y)
+        reason = eligible(x, y)
+        if reason != "correction":
+            flags.append(reason)
+        kind = "evidence" if flags else "example"
+        before = g.db.total_changes
+        g.add(
+            src,
+            i,
+            kind,
+            x,
+            y,
+            {"en": x, "origin": origin, "flags": flags, "group": checksum},
+        )
+        stats[
+            ("flagged" if flags else "pending")
+            if g.db.total_changes > before
+            else "duplicate"
+        ] += 1
+    if not stats["pending"] and not stats["flagged"]:
+        raise ValueError("No bilingual pairs found")
+    return dict(stats)
+
+
+def fit(a):
+    import sacrebleu
+    from adapt_reader import PARENT, blocked
+    from mayekgraph import learning
+    from mayekgraph.bench import DOCUMENTS, PROBES
+    from reader import Reader
+    from reader_update import load_engine
+
+    test = list(pairs(a.benchmark.read_bytes(), a.benchmark.suffix.lower()))
+    if not test or any(eligible(x, y) != "correction" or verify(x, y) for x, y in test):
+        raise ValueError("Supply clean bilingual benchmark pairs")
+    protected = blocked() | {
+        learning.fingerprint(x) for x, y in PROBES + DOCUMENTS + test
+    }
+    with Graph(a.db) as g:
+        run = learning.tune(
+            g,
+            a.parent,
+            a.tokenizer,
+            a.output,
+            protected,
+            count=a.count,
+            conservative=True,
+            verify_pairs=True,
+        )
+    if any(h in protected for _, h in run["train"]):
+        raise ValueError("Benchmark overlap")
+    reader = Reader(PARENT)
+
+    def evaluate(path):
+        engine = load_engine(PARENT, delta_path=path)
+        predictions = [s for s, _ in reader.decode([x for x, _ in test], engine)]
+        return {
+            "chrf": sacrebleu.corpus_chrf(predictions, [[y for _, y in test]]).score,
+            "flags": sum(
+                bool(verify(x, p)) for (x, _), p in zip(test, predictions, strict=True)
+            ),
+        }
+
+    before = evaluate(a.parent)
+    after = evaluate(a.output / "candidate.delta")
+    result = {
+        "n": len(test),
+        "before": before,
+        "after": after,
+        "recommendation": "review"
+        if after["chrf"] > before["chrf"] and after["flags"] <= before["flags"]
+        else "keep parent",
+    }
+    (a.output / "evaluation.json").write_text(json.dumps(result, indent=2))
+    print(json.dumps(result))
+
+
+def main():
+    p = argparse.ArgumentParser(description=__doc__)
+    p.add_argument("db", type=Path)
+    sub = p.add_subparsers(dest="action", required=True)
+    local = sub.add_parser("scan")
+    local.add_argument("path", type=Path)
+    web = sub.add_parser("fetch")
+    web.add_argument("url")
+    web.add_argument("--sha256", required=True)
+    for cmd in (local, web):
+        cmd.add_argument(
+            "--licence",
+            choices=sorted(
+                LICENSES if cmd == local else LICENSES - {"authorised-local"}
+            ),
+            required=True,
+        )
+    sub.add_parser("queue")
+    train = sub.add_parser("train")
+    for arg in ("parent", "tokenizer", "benchmark", "output"):
+        train.add_argument(arg, type=Path)
+    train.add_argument("--count", type=int, default=128)
+    a = p.parse_args()
+    if a.action == "train":
+        return fit(a)
+    if a.action == "queue":
+        with Graph(a.db) as g:
+            for row in g.db.execute("""SELECT n.id,s.origin,n.value,n.attrs FROM node n JOIN source s ON s.id=n.source
+                WHERE n.status='candidate' AND json_type(n.attrs,'$.flags')='array' ORDER BY n.rowid"""):
+                print(
+                    json.dumps(
+                        dict(
+                            id=row[0],
+                            origin=row[1],
+                            mni=row[2],
+                            **{
+                                k: v
+                                for k, v in json.loads(row[3]).items()
+                                if k in ("en", "flags")
+                            },
+                        ),
+                        ensure_ascii=False,
+                    )
+                )
+        return
+    if a.action == "fetch":
+        data = fetch(a.url, a.sha256)
+        with Graph(a.db, write=True) as g:
+            print(
+                json.dumps(stage(g, a.url, a.licence, data, Path(a.url).suffix.lower()))
+            )
+        return
+    files = (
+        sorted(
+            f
+            for f in a.path.iterdir()
+            if f.is_file() and not f.is_symlink() and f.suffix.lower() in FORMATS
+        )
+        if a.path.is_dir()
+        else [a.path]
+    )
+    failed = False
+    for f in files:
+        try:
+            with f.open("rb") as stream:
+                data = stream.read(LIMIT + 1)
+            with Graph(a.db, write=True) as g:
+                stats = stage(g, str(f.resolve()), a.licence, data, f.suffix.lower())
+            print(json.dumps({str(f): stats}))
+        except Exception as exc:  # noqa: BLE001 - isolate malformed files in a batch
+            failed = True
+            print(json.dumps({str(f): str(exc)}))
+    if failed:
+        raise SystemExit(1)
+
+
+if __name__ == "__main__":
+    main()

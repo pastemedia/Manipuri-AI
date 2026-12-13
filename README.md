@@ -146,3 +146,7 @@ The app runs the WebAssembly engine in a worker with IndexedDB progress records.
 ## Data attribution
 
 AI4Bharat, [Bharat Parallel Corpus Collection](https://huggingface.co/datasets/ai4bharat/BPCC), BPCC-H-Daily and BPCC-H-Wiki, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Jay Gala and colleagues, [IndicTrans2](https://openreview.net/forum?id=vfT4YuzAYA), 2023. The pipeline filters, deduplicates, normalizes and tokenizes these pairs. Optional exact-match data is derived solely from training records. Noto Sans Meetei Mayek is by the Noto Project Authors under the SIL Open Font License 1.1.
+
+## Continuous learning
+
+[MayekLearn and MayekWeb](MAYEKLEARN.md) support incremental material intake, reviewed training and candidate evaluation.
