@@ -8,6 +8,7 @@ from dataclasses import dataclass
 import reader
 from lessons import inspect
 
+from .grammar import review as grammar_review
 from .knowledge import WH, cues, generate
 from .store import key, script
 
@@ -530,6 +531,7 @@ class Session:
             best = (alt, issue)
             loss = sum(after.values())
         original = best
+        prior_notes = len(notes)
         if self.pack and (level >= 3 or self.level == "auto"):
             from .semantics import refine
 
@@ -548,6 +550,19 @@ class Session:
             best, note = consider(en, best, self.vocabulary, checks, NEG_END)
             if note:
                 notes.append(note)
+        if level >= 2 or self.level == "auto":
+            flags = grammar_review(en, best[0])
+            if best != first and script(first[0]) == "Mtei" and not first[1]:
+                baseline = grammar_review(en, first[0])
+                if flags - baseline:
+                    best = first
+                    del notes[prior_notes:]
+                    notes.append(
+                        "MayekGrammar retained draft for "
+                        + ", ".join(sorted(flags - baseline))
+                    )
+                    flags = baseline
+            notes.extend("review " + flag for flag in sorted(flags))
         notes.extend(checks(best[0]))
         if best != first:
             self.changed += 1

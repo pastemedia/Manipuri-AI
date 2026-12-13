@@ -96,3 +96,16 @@ Model file SHA-256 fingerprints
 0c2eed6bd461e4cccd0a51da137d75b9831c8c1215196908306e951fcb5d8732  model.bin
 93eff6a9a531c70ec662e48d23603eb8cb5ac54b66dbe2ff6b862346f1fcbd9a  fiction.delta
 ```
+
+## MayekGrammar
+
+Auto and levels 2–4 check selected translations against patterns from the supplied
+Meiteilon Lonmit grammar and dialogue examples. These cover selected questions,
+negative commands, inclusive invitations, offers of help and obligation.
+For example, “I have to” can use ꯇꯧꯒꯗꯕꯅꯤ. Changing that to ꯇꯧꯗꯕꯥ ꯌꯥꯔꯦ risks losing the obligation.
+
+If a replacement introduces a new grammar flag and the original Mayek draft
+has no reader warning, the session keeps the original and records why.
+Otherwise flags are review hints. These heuristics can miss paraphrases or
+flag valid dialect forms. They skip multi-sentence inputs separated by English
+sentence punctuation and whitespace. They do not rewrite spelling or update weights.

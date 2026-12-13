@@ -46,6 +46,7 @@ def build(output, context_pack=None, word_update=None):
             "mayekgraph/store",
             "mayekgraph/knowledge",
             "mayekgraph/reason",
+            "mayekgraph/grammar",
             "mayekgraph/context_pack",
             "mayekgraph/semantics",
             "mayekgraph/words",
