@@ -34,6 +34,10 @@ EXTRA = [
 ]
 
 
+BETA_VERSION = "0.1.0-beta.2"
+LESSONS_SHA = "83b8172b5a44cfcaaf76ad49fde3499db31df4b10f4beb6013c5c548966f2ef8"
+
+
 def build(out, reader=None):
     verified(Path(".work/round4/mayek.bin"), BETA_MODEL)
     verified(Path(".work/round4/float.pt"), WEIGHTS)
@@ -58,6 +62,22 @@ def build(out, reader=None):
             delta = (reader / "phrasing.delta").read_bytes()
             apply_update((reader / "model.bin").read_bytes(), delta)
             add(".work/reader/phrasing.delta", delta)
+            if (reader / "lessons.delta").exists():
+                delta = (reader / "lessons.delta").read_bytes()
+                tuned = apply_update((reader / "model.bin").read_bytes(), delta)
+                if sha256(tuned).hexdigest() != LESSONS_SHA:
+                    raise ValueError("Unexpected Lessons weights")
+                del tuned
+                add(".work/reader/lessons.delta", delta)
+                add("VERSION.txt", (BETA_VERSION + "\n").encode())
+                add("training/lessons.py", Path("training/lessons.py").read_bytes())
+                cmd = Path("Translate lessons.cmd").read_text(encoding="utf8")
+                add("Translate lessons.cmd", cmd.replace("\n", "\r\n").encode())
+                add(
+                    "examples/lessons.txt",
+                    Path("training/lessons-example.txt").read_bytes(),
+                )
+                add("LESSONS.md", Path("LESSONS.md").read_bytes())
             from genre_data import STYLES, document
 
             if any((reader / (style + ".delta")).exists() for style in STYLES):

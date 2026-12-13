@@ -39,7 +39,7 @@ def apply_update(base, blob):
     return data.tobytes()
 
 
-def load_engine(folder, name="phrasing"):
+def load_engine(folder, name="phrasing", *, threads=3):
     import ctranslate2
 
     files = {
@@ -50,7 +50,7 @@ def load_engine(folder, name="phrasing"):
         (folder / "model.bin").read_bytes(), (folder / (name + ".delta")).read_bytes()
     )
     return ctranslate2.Translator(
-        "mayek-" + name, compute_type="int8", intra_threads=3, files=files
+        "mayek-" + name, compute_type="int8", intra_threads=threads, files=files
     )
 
 

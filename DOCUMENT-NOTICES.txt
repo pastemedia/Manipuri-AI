@@ -3,6 +3,9 @@ material, an adapted Mayek specialist and a separate pruned int8 version of
 IndicTrans2 Rotary for general English to Meitei Mayek translation.
 The optional phrasing.delta modifies the last three decoder layers using
 AI-written exercises and examples replayed from the bundled BPCC memory.
+The optional lessons.delta further adapts the last three decoder layers with
+contributed English and Meitei Mayek examples, AI-written language exercises
+and BPCC replay. The lesson references have no independent certification.
 The optional news, magazine, poetry and prose deltas continue this training
 with original AI-written passages, exercises, corrections and BPCC replay.
 The optional academic.delta continues from the everyday update using original

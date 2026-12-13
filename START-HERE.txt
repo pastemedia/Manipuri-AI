@@ -5,12 +5,19 @@ MAYEK    /    DOCUMENT TRANSLATION     •     EXPERIMENTAL
 2. Install Python 3.13 x64 with Tk and the Windows Python launcher.
    Run Set up Mayek.cmd once with an internet connection.
    If a DLL is missing, install Microsoft's Visual C++ x64 Redistributable.
-3. Run Translate document.cmd and choose an English UTF-8 .txt file.
+3. For short everyday English in Beta 2, run Translate lessons.cmd.
+   Try examples/lessons.txt or choose your own UTF-8 .txt file.
+   Look beside the input for .lessons.txt and .lessons.txt.review.jsonl.
+   See LESSONS.md for the scope and limitations. This mode runs offline
+   after setup and does not read personal corrections.
+
+   For longer texts or saved corrections, run Translate document.cmd
+   and choose an English UTF-8 .txt file.
    Choose a writing style if prompted. General is the everyday reader.
    In the genre kit, try examples/news.txt, magazine.txt, poetry.txt or prose.txt
    with the matching style. Keep the window open until it reports Saved.
    After setup, translation runs offline.
-4. Look beside the input for a .mayek.txt draft and a .review.jsonl log.
+4. Document mode saves .mayek.txt and .mayek.txt.review.jsonl next to the input.
    The log records the English and draft text for each unit and flags to inspect.
    Keep both files private. Move the two outputs before repeating the same job.
    If interrupted, treat both files as incomplete.
@@ -19,7 +26,7 @@ A section marked ⟦...⟧ needs translation. Inspect all flagged sections, numb
 names, negatives, quoted speech and changes of speaker. Unflagged errors are
 possible. An editor fluent in Manipuri should check important text.
 
-To correct one sentence, run Teach Mayek.cmd. Paste its English source,
+To correct one sentence in document mode, run Teach Mayek.cmd. Paste its English source,
 enter the corrected Meitei Mayek and press Teach. Translate the file again
 under a new name. Saved matches have priority. The training desk's usual
 preview uses its own personal model. The specialist and IndicTrans2 weights
