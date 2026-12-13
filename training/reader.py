@@ -5,6 +5,7 @@ import unicodedata
 from itertools import islice
 from pathlib import Path
 
+import mayekverify
 from corpus import DIGITS, NUMBER
 
 END = re.compile(r"""[!?.]+["'”’)]*(?=\s|$)""")
@@ -488,6 +489,12 @@ class Document:
         return None
 
     def stream(self, text):
+        for src, draft, method, note in self._stream(text):
+            if method != "copy" and draft != "⟦" + src + "⟧":
+                note = mayekverify.annotate(src, draft, note)
+            yield src, draft, method, note
+
+    def _stream(self, text):
         if getattr(self.reader, "genre", None) == "academic":
             from exam import paper_stream
 

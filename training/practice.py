@@ -10,6 +10,7 @@ from contextlib import ExitStack
 from itertools import islice
 from pathlib import Path
 
+import mayekverify
 import reader
 from lessons import LessonReader
 
@@ -110,7 +111,7 @@ def retry(engine, prompt):
     for hyp in answer.hypotheses:
         if hyp and hyp[-1] == "</s>":
             draft = reader.clean_output(hyp[:-1])
-            if draft.strip():
+            if not mayekverify.unusable(draft):
                 return draft
     return ""
 
@@ -219,17 +220,18 @@ class Practice:
                 notes = [details.popleft()] if session else []
                 if split:
                     notes.append("check sentence split")
-                if not draft.strip():
+                if mayekverify.unusable(draft):
                     draft = retry(self.engine, prompt)
                     issue = reader.review(prompt, draft)
                     notes.append("check retry")
-                if draft.strip():
+                if not mayekverify.unusable(draft):
                     draft = format_draft(source, reader.finish_script(draft))
                     notes.append(check(source, draft, issue))
                 else:
                     draft = source
                     notes.append("no complete draft, original shown")
-                yield source, draft, method, " · ".join(filter(None, notes))
+                note = " · ".join(filter(None, notes))
+                yield source, draft, method, mayekverify.annotate(source, draft, note)
 
 
 def main():

@@ -1,0 +1,34 @@
+{
+  "counts": {
+    "trained": 21518,
+    "duplicate source": 1139,
+    "reserved": 381,
+    "encoding or length": 384,
+    "flagged": 141
+  },
+  "sources": {
+    "academic_data.drills": 186,
+    "academic_data.contrast": 46,
+    "admin_data.drills": 106,
+    "medical_data.drills": 52,
+    "genre/news": 299,
+    "genre/magazine": 222,
+    "genre/poetry": 283,
+    "genre/prose": 266,
+    "long passages": 410,
+    "Manipur Wikipedia": 206,
+    "BPCC Daily and Wiki": 19442
+  },
+  "flags_before": 16,
+  "flags_after": 18,
+  "parent": "7a263a9c6dd60c2d05ca538b00cca945b299f216497b7832473af3eacecb48ec",
+  "delta": "bdf524093d3307fe82f332d169c1d3cc0bbfdbd30c3c4b705f799cb489c03235",
+  "train": 21518,
+  "held_out": 167,
+  "replay": 19442,
+  "loss": [
+    1.1698995836826949
+  ],
+  "before": 41.434062008667354,
+  "after": 41.63442496655575
+}

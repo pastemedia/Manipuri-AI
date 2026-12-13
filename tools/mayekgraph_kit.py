@@ -37,6 +37,7 @@ def build(output, context_pack=None, word_update=None):
         add(folder + "/evidence.sqlite", db.read_bytes())
         for name in (
             "reader",
+            "mayekverify",
             "practice",
             "lessons",
             "corpus",

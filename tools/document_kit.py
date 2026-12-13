@@ -13,6 +13,7 @@ EXTRA = [
     "DOCUMENT-NOTICES.txt",
     "training/requirements-document.txt",
     "training/reader.py",
+    "training/mayekverify.py",
     "training/registers.py",
     "training/exam.py",
     "training/administration.py",
