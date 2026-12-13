@@ -143,7 +143,7 @@ def structured_retry(source):
 class LessonReader(reader.Reader):
     """Use the trained decoder and rank complete beams with the lesson checks."""
 
-    def __init__(self, folder):
+    def __init__(self, folder, model="lessons"):
         import sentencepiece
         from sacremoses import MosesPunctNormalizer, MosesTokenizer
 
@@ -155,7 +155,7 @@ class LessonReader(reader.Reader):
         )
         self.tok = MosesTokenizer("en")
         self.norm = MosesPunctNormalizer(lang="en")
-        self.engine = load_engine(folder, "lessons", threads=2)
+        self.engine = load_engine(folder, model, threads=2)
         self.updated = self.engine
 
     @staticmethod

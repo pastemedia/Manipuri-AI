@@ -19,19 +19,23 @@ LABELS = {
 
 
 def choose_style(root, folder):
+    return choose_reader(root, folder, LABELS, "general", "Document translation")
+
+
+def choose_reader(root, folder, choices, default, title):
     from tkinter import StringVar, Toplevel, ttk
 
     dialog = Toplevel(root)
-    dialog.title("Mayek  /  Document translation")
+    dialog.title("Mayek  /  " + title)
     dialog.resizable(False, False)
     panel = ttk.Frame(dialog, padding=22)
     panel.pack()
-    style = StringVar(dialog, value="general")
+    style = StringVar(dialog, value=default)
     result = []
     ttk.Label(
         panel, text="Choose the kind of writing", font=("Segoe UI", 12, "bold")
     ).pack(anchor="w", pady=(0, 10))
-    for key, label in LABELS.items():
+    for key, label in choices.items():
         if key == "general" or (folder / (key + ".delta")).is_file():
             ttk.Radiobutton(panel, text=label, value=key, variable=style).pack(
                 anchor="w", pady=4

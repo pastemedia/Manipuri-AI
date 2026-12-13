@@ -1,0 +1,196 @@
+"""Translate an English text file with one of the offline Mayek practice readers."""
+
+import argparse
+import re
+from itertools import islice
+from pathlib import Path
+
+import reader
+from lessons import LessonReader
+
+FOLDER = Path(__file__).resolve().parents[1] / ".work" / "reader"
+MODES = {
+    "fiction": "Fiction · narrative, inner thoughts and dialogue",
+    "verbs": "Verb Lab · past and perfect tenses",
+    "questions": "Questions · ordinary and negative questions",
+    "dialogue": "Dialogue · plans, dining and appointments",
+    "relationships": "Relationships · feelings and personal dialogue",
+    "stories": "Stories · folktales and reported speech",
+    "reports": "Reports · news and narrative accounts",
+}
+CUE = re.compile(r"\[([A-Z]{2,20})([—–-])\]")
+
+
+def plain(s):
+    cue = CUE.fullmatch(s)
+    if cue:
+        return cue[1].capitalize() + "!"
+    return re.sub(r"\*([^*\r\n]+)\*", r"\1", s)
+
+
+def format_draft(source, draft):
+    cue = CUE.fullmatch(source)
+    if cue:
+        return "[" + draft.rstrip("!?꯫.") + cue[2] + "]"
+    if source.startswith("*") and source.endswith("*") and source.count("*") == 2:
+        return "*" + draft.strip("*") + "*"
+    return draft
+
+
+def pieces(text, engine):
+    # Locate boundaries on a same-length copy. All source slices use original offsets.
+    mask = re.sub(r"(?<=[.!?])\*(?=\s|$)", '"', text)
+    mask = re.sub(r'[!?](?="?\s+(?:he|she|they) (?:thought|resolved)\b)', ",", mask)
+    pos = 0
+    for span in reader.segments(mask, dialogue=True):
+        part = text[pos : pos + len(span)]
+        pos += len(span)
+        stack = [(part, False)]
+        while stack:
+            source, split = stack.pop()
+            if not re.search("[a-zA-Z]", source):
+                yield source, "", split
+                continue
+            if len(source) <= 1000:
+                prompt = plain(source)
+                if len(engine.encode(prompt)) <= 150:
+                    yield source, prompt, split
+                    continue
+            # Keep whitespace separate when dividing long sentences. A single
+            # unbroken token can also exceed the encoder's limit.
+            mid = len(source) // 2
+            near = source.rfind(" ", 0, mid + 1), source.find(" ", mid)
+            cut = min(
+                (i for i in near if i > 0), key=lambda i: abs(mid - i), default=mid
+            )
+            for section in (source[cut:], source[:cut]):
+                stack.extend(
+                    (chunk, True) for chunk in reversed(list(reader.parts(section)))
+                )
+
+
+def check(source, draft, issue):
+    notes = [reader.document_review(source, draft, issue)]
+    if source.count("?") != draft.count("?"):
+        notes.append("check question punctuation")
+    if source.count("*") != draft.count("*"):
+        notes.append("check emphasis")
+    low = source.lower().replace("’", "'")
+    for cue, word in (("why", "ꯀꯔꯤꯒꯤ"), ("when", "ꯀꯩꯗꯧꯉꯩ")):
+        if low.startswith(cue + " ") and "?" in source and word not in draft:
+            notes.append("check question word")
+    if re.search(
+        r"\b(kick(?:ed)? the bucket|rat race|workhorse|blame game|gold.digger|gaslight\w*)\b",
+        low,
+    ):
+        notes.append("check idiom in context")
+    if re.search(
+        r"\b(cancer|coronary|transplant|icu|medicine|dose|fever|die[ds]?|surviv\w*)\b",
+        low,
+    ):
+        notes.append("check medical meaning")
+    return " · ".join(dict.fromkeys(filter(None, notes)))
+
+
+def retry(engine, prompt):
+    answer = engine.engine.translate_batch(
+        [engine.encode(prompt)],
+        beam_size=5,
+        num_hypotheses=3,
+        return_end_token=True,
+        max_input_length=0,
+        max_decoding_length=320,
+        no_repeat_ngram_size=6,
+    )[0]
+    for hyp in answer.hypotheses:
+        if hyp and hyp[-1] == "</s>":
+            draft = reader.clean_output(hyp[:-1])
+            if draft.strip():
+                return draft
+    return ""
+
+
+class Practice:
+    """Use the selected decoder throughout. Never look up a saved translation."""
+
+    def __init__(self, mode, folder=FOLDER):
+        if mode not in MODES:
+            raise ValueError("Unknown practice reader")
+        self.mode = mode
+        self.engine = LessonReader(folder, model=mode)
+
+    def stream(self, text):
+        spans = pieces(text, self.engine)
+        while group := list(islice(spans, 16)):
+            inputs = [p for _, p, _ in group if p]
+            outputs = iter(self.engine.translate(inputs)) if inputs else iter(())
+            for source, prompt, split in group:
+                if not prompt:
+                    yield source, source, "copy", ""
+                    continue
+                draft, issue = next(outputs)
+                method = "Mayek " + self.mode
+                notes = []
+                if split:
+                    notes.append("check sentence split")
+                if not draft.strip():
+                    draft = retry(self.engine, prompt)
+                    issue = reader.review(prompt, draft)
+                    notes.append("check retry")
+                if draft.strip():
+                    draft = format_draft(source, reader.finish_script(draft))
+                    notes.append(check(source, draft, issue))
+                else:
+                    draft = source
+                    notes.append("no complete draft, original shown")
+                yield source, draft, method, " · ".join(filter(None, notes))
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        "--mode", choices=MODES, help="Defaults to fiction on the command line"
+    )
+    parser.add_argument("source", type=Path, nargs="?")
+    parser.add_argument("destination", type=Path, nargs="?")
+    args = parser.parse_args()
+    if not args.source:
+        import tkinter as tk
+        from tkinter import filedialog
+
+        from registers import choose_reader
+
+        root = tk.Tk()
+        root.withdraw()
+        try:
+            args.mode = args.mode or choose_reader(
+                root, FOLDER, MODES, "fiction", "Practice"
+            )
+            if not args.mode:
+                return
+            name = filedialog.askopenfilename(
+                parent=root,
+                title="Choose an English text file",
+                filetypes=[("Plain text", "*.txt")],
+            )
+            if not name:
+                return
+            args.source = Path(name)
+        finally:
+            root.destroy()
+    mode = args.mode or "fiction"
+    dest = args.destination or args.source.with_suffix("." + mode + ".txt")
+    if dest.exists() or Path(str(dest) + ".review.jsonl").exists():
+        raise SystemExit("Choose an unused output name. Existing files are protected.")
+    if not (FOLDER / (mode + ".delta")).is_file():
+        raise SystemExit(
+            "Extract the complete Beta 3 ZIP including .work to use this reader."
+        )
+    print("Translating with", MODES[mode], flush=True)
+    counts = reader.translate_file(args.source, dest, Practice(mode))
+    print("Saved", dest, dict(counts))
+    print("Keep the review log private. It includes your source and draft.")
+
+
+if __name__ == "__main__":
+    main()

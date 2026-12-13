@@ -5,7 +5,13 @@ MAYEK    /    DOCUMENT TRANSLATION     •     EXPERIMENTAL
 2. Install Python 3.13 x64 with Tk and the Windows Python launcher.
    Run Set up Mayek.cmd once with an internet connection.
    If a DLL is missing, install Microsoft's Visual C++ x64 Redistributable.
-3. For short everyday English in Beta 2, run Translate lessons.cmd.
+3. For the new Beta 3 readers, open Translate practice.cmd. Choose a reader
+   and select examples/practice.txt or a UTF-8 English text file. Try Fiction
+   for narrative and Verb Lab for tense questions. Look beside the input for
+   .fiction.txt or .verbs.txt and the accompanying .review.jsonl file. Each
+   reader uses its own output suffix. See PRACTICE.md for the full list.
+
+   For short everyday English, run Translate lessons.cmd.
    Try examples/lessons.txt or choose your own UTF-8 .txt file.
    Look beside the input for .lessons.txt and .lessons.txt.review.jsonl.
    See LESSONS.md for the scope and limitations. This mode runs offline
