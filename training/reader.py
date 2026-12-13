@@ -216,6 +216,14 @@ BLOCKED = frozenset(
         "possible reversed obligation",
         "place or weekday changed",
         "parent changed",
+        "administrative negative missing",
+        "administrative permission changed",
+        "administrative status changed",
+        "deadline changed",
+        "month changed",
+        "working days changed",
+        "approval status changed",
+        "time of day changed",
         "check exam prohibition",
         "comparison repeats the same term",
         "check negative question",
@@ -298,11 +306,11 @@ class Reader:
 
     rank = staticmethod(severity)
 
-    def decode(self, sentences, engine):
+    def hypotheses(self, sentences, engine):
         inputs = [self.encode(en) for en in sentences]
         if any(len(x) > 150 for x in inputs):
             raise ValueError("Split long sentences before inference")
-        outputs = engine.translate_batch(
+        return engine.translate_batch(
             inputs,
             beam_size=4,
             max_input_length=0,
@@ -310,6 +318,9 @@ class Reader:
             num_hypotheses=3,
             return_end_token=True,
         )
+
+    def decode(self, sentences, engine):
+        outputs = self.hypotheses(sentences, engine)
         for en, result in zip(sentences, outputs, strict=True):
             choices = []
             for hyp in result.hypotheses:
@@ -467,6 +478,10 @@ class Document:
             from exam import paper_stream
 
             yield from paper_stream(self, text)
+        elif getattr(self.reader, "genre", None) == "administrative":
+            from administration import stream
+
+            yield from stream(self, text)
         else:
             yield from self.plain_stream(text)
 

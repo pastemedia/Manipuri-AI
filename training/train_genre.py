@@ -255,6 +255,8 @@ def optimize(model, data, args, dest, label, start, t0, rng):
             (dest / (label + "trace.json")).write_text(json.dumps(trace, indent=2))
             (folder / "ready").write_text(sha)
             print(row, round(time.monotonic() - t0, 1), flush=True)
+            if getattr(args, "compact", False):
+                (folder / "model.bin").unlink()
             losses.clear()
 
 

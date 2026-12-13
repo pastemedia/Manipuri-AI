@@ -8,6 +8,9 @@ with original AI-written passages, exercises, corrections and BPCC replay.
 The optional academic.delta continues from the everyday update using original
 AI-written school exercises, corrections and BPCC replay. The example paper
 and the references have no independent teacher or examination board approval.
+The optional administrative.delta adapts the everyday reader using AI-written
+administrative examples, corrections and BPCC replay. The sample correspondence
+is fictional. No government, translator or language authority has certified it.
 The example reports and interviews are fictional.
 The original reader weights remain available for general translation.
 See THIRD-PARTY-NOTICES.txt for BPCC and font credits.

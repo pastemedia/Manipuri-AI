@@ -345,12 +345,16 @@ def plan(doc, line):
 
 
 def paper_stream(doc, text):
+    yield from line_stream(doc, text, plan)
+
+
+def line_stream(doc, text, planner):
     """One audit record per printed item. Batch free text for neural translation."""
     from reader import BLOCKED
 
     lines = iter(text.splitlines(keepends=True))
     while block := list(islice(lines, 48)):
-        plans = [plan(doc, line) for line in block]
+        plans = [planner(doc, line) for line in block]
         pending = [p for parts in plans for p in parts if p.text is None]
         if pending:
             joined = "\n".join(p.source for p in pending)
@@ -374,8 +378,10 @@ def paper_stream(doc, text):
                     raise ValueError("Misaligned question")
                 p.method = " + ".join(dict.fromkeys(methods))
                 p.issue = ", ".join(dict.fromkeys(issues))
-                if p.issue == "comparison repeats the same term" and (
-                    gloss := comparison(p.source)
+                if (
+                    planner is plan
+                    and p.issue == "comparison repeats the same term"
+                    and (gloss := comparison(p.source))
                 ):
                     p.text = gloss
                     p.method = "exam glossary"

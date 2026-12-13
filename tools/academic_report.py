@@ -7,10 +7,10 @@ from html import escape
 from pathlib import Path
 
 OUT = Path(".work/academic")
-PAGE = """<!doctype html>
+PAGE_HEAD = """<!doctype html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Mayek · A school test in Meitei Mayek</title>
+<title>Mayek · TITLE</title>
 <style>
 @font-face{font-family:Mayek;src:url(data:font/ttf;base64,FONTDATA)}
 *{box-sizing:border-box}
@@ -44,10 +44,14 @@ h2 small{display:block;color:#006353;margin-bottom:6px}
 h2{font-size:17px}pre{font-size:14px}.row{grid-template-columns:repeat(3,minmax(0,1fr))}
 details[open] .row{display:block}details[open] article{break-before:page}}
 </style></head><body><main id="top">
-<header>MAYEK &nbsp; / &nbsp; ENGLISH TO MANIPURI &nbsp; / &nbsp; CLASS 7</header>
+"""
+PAGE = (
+    PAGE_HEAD.replace("TITLE", "A school test in Meitei Mayek")
+    + """<header>MAYEK &nbsp; / &nbsp; ENGLISH TO MANIPURI &nbsp; / &nbsp; CLASS 7</header>
 <h1>A school test in Meitei Mayek</h1>
 <p>22 questions · 40 marks · Reading comprehension, science, mathematics and social science</p>
 """
+)
 
 
 def card(title, text, cls="", lang="mni-Mtei"):

@@ -7,6 +7,7 @@ from reader import BLOCKED, Reader, document_review
 from reader_update import load_engine
 
 LABELS = {
+    "administrative": "Administrative · notices, orders and letters",
     "academic": "Academic · tests and exam papers",
     "general": "General · everyday text",
     "news": "News · reports and headlines",
@@ -109,6 +110,12 @@ def inspect(en, out, issue, style):
     issue = document_review(en, out, issue)
     if issue in BLOCKED:
         return issue
+    if style == "administrative":
+        from administration import inspect as inspect_admin
+
+        issue = inspect_admin(en, out, issue)
+        if issue in BLOCKED:
+            return issue
     if style == "academic":
         from exam import meaning
 
