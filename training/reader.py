@@ -216,6 +216,10 @@ BLOCKED = frozenset(
         "possible reversed obligation",
         "place or weekday changed",
         "parent changed",
+        "check exam prohibition",
+        "comparison repeats the same term",
+        "check negative question",
+        "check incorrect versus correct",
     }
 )
 
@@ -459,6 +463,14 @@ class Document:
         return None
 
     def stream(self, text):
+        if getattr(self.reader, "genre", None) == "academic":
+            from exam import paper_stream
+
+            yield from paper_stream(self, text)
+        else:
+            yield from self.plain_stream(text)
+
+    def plain_stream(self, text):
         from collections import OrderedDict
 
         genre = getattr(self.reader, "genre", None)

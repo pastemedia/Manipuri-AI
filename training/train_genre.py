@@ -108,13 +108,23 @@ def split_piece(piece, vocab):
 
 
 def encode(model, sp_path, style, revision, teach, workshop, refine):
+    return encode_pairs(
+        model,
+        sp_path,
+        corpus(style, revision, teach, workshop, refine),
+        workshop,
+        refine,
+    )
+
+
+def encode_pairs(model, sp_path, samples, workshop=False, refine=False):
     if hashlib.sha256(sp_path.read_bytes()).hexdigest() != TGT_SHA:
         raise ValueError("Target tokenizer does not match the checkpoint")
     sp = sentencepiece.SentencePieceProcessor(model_file=str(sp_path))
     r = Reader(PARENT)
     encoded = []
     index = []
-    for kind, x, y in corpus(style, revision, teach, workshop, refine):
+    for kind, x, y in samples:
         # Match the Moses normalization of quotation marks used by the reader.
         y = y.replace("“", '"').replace("”", '"')
         t = sp.encode(re.sub('([꯭꯫.,!?;:()"])', r" \1 ", y), out_type=str)
@@ -189,6 +199,10 @@ def train(args):
     )
     print(args.style, Counter(k for k, h in index), flush=True)
     (dest / (label + "index.json")).write_text(json.dumps(index))
+    optimize(model, data, args, dest, label, start, t0, rng)
+
+
+def optimize(model, data, args, dest, label, start, t0, rng):
     cache = batches(model, data, 15)
     cases = [r for r in cache if r[0] == "practice"]
     replay = [r for r in cache if r[0] == "replay"]

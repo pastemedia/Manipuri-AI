@@ -15,6 +15,7 @@ EXTRA = [
     "training/requirements-document.txt",
     "training/reader.py",
     "training/registers.py",
+    "training/exam.py",
     "training/reader_update.py",
     ".work/specialist/weights.pt",
     ".work/specialist/forms.json",
@@ -63,6 +64,13 @@ def build(out, reader=None):
                     apply_update((reader / "model.bin").read_bytes(), delta)
                     add(".work/reader/" + style + ".delta", delta)
                     add(f"examples/{style}.txt", document(style, "test").encode("utf8"))
+            if (reader / "academic.delta").exists():
+                from academic_data import document as paper
+
+                delta = (reader / "academic.delta").read_bytes()
+                apply_update((reader / "model.bin").read_bytes(), delta)
+                add(".work/reader/academic.delta", delta)
+                add("examples/academic.txt", paper().encode("utf8"))
         examples = {"article": "library", "test": "school", "market": "market"}
         if reader:
             examples.update(

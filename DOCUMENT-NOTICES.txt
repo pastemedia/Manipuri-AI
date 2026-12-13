@@ -5,6 +5,9 @@ The optional phrasing.delta modifies the last three decoder layers using
 AI-written exercises and examples replayed from the bundled BPCC memory.
 The optional news, magazine, poetry and prose deltas continue this training
 with original AI-written passages, exercises, corrections and BPCC replay.
+The optional academic.delta continues from the everyday update using original
+AI-written school exercises, corrections and BPCC replay. The example paper
+and the references have no independent teacher or examination board approval.
 The example reports and interviews are fictional.
 The original reader weights remain available for general translation.
 See THIRD-PARTY-NOTICES.txt for BPCC and font credits.

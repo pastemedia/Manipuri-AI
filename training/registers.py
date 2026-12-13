@@ -7,6 +7,7 @@ from reader import BLOCKED, Reader, document_review
 from reader_update import load_engine
 
 LABELS = {
+    "academic": "Academic · tests and exam papers",
     "general": "General · everyday text",
     "news": "News · reports and headlines",
     "magazine": "Magazine · features and interviews",
@@ -64,6 +65,10 @@ def polish(source, text, style):
     if source.count("“") == source.count("”") == 1 and text.count('"') == 2:
         left, inner, right = text.split('"')
         text = left + "“" + inner.strip() + "”" + right
+    if style == "academic":
+        from exam import phrase
+
+        text = phrase(source, text)
     if style == "poetry" and not source.endswith((".", "?", "!", "”", '"', "…")):
         text = text.rstrip("꯫.")
     return text
@@ -104,6 +109,12 @@ def inspect(en, out, issue, style):
     issue = document_review(en, out, issue)
     if issue in BLOCKED:
         return issue
+    if style == "academic":
+        from exam import meaning
+
+        issue = meaning(en, out, issue)
+        if issue in BLOCKED:
+            return issue
     # Distinguish unambiguous parent swaps from possible paraphrases. If
     # both roles occur the comparison cannot resolve their individual actions.
     parents = set(re.findall(r"\b(father|mother)\b", en.lower()))

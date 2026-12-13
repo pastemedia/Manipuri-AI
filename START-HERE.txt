@@ -32,6 +32,15 @@ dialogue tags with quoted questions. The reader works sentence by sentence
 or line by line. Check names, imagery, speakers, tense and forms of address
 across the whole piece. The styles can all fall back to the base reader.
 
+In the academic kit, choose Academic and try examples/academic.txt. Put one
+question, passage sentence or row of choices per line. Keep labels like 3.
+and (A) separate from the text with a space. Write marks like [2] at the end.
+Some maths instructions and headings use fixed rules. Check for English left
+in place around unsupported formulas or blanks. For personal corrections,
+teach the wording without the question number and marks. Have a fluent
+subject teacher verify every item against the English before using a paper.
+On the command line add --genre academic before the input file.
+
 If .work/reader/phrasing.delta is present, the document reader also tries a
 fine-tuned model for short everyday sentences and for flagged general output.
 The log marks selected translations as IndicTrans2 adapted. A reversed
