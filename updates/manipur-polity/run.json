@@ -1,0 +1,14 @@
+{
+  "source": "58ddf32b71ef442eb97836ac1e6e0f58f5e6c2007cf2d3f5a75bc9b077f2b994",
+  "parent": "36ed0e84d0f16bef37a4532caae2ab31046e5b676ef7700b746ca8c264e85468",
+  "delta": "9acc0f32ca57e97b43e6f7a24271483a3f5f150953f9af9cf4b637fff1fdb3cf",
+  "train": 73,
+  "held_out": 14,
+  "replay": 17,
+  "loss": [
+    1.9035602112611134,
+    1.769698331753413
+  ],
+  "before": 36.68387118414221,
+  "after": 37.21646378404523
+}
