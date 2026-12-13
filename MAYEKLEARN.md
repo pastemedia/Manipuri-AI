@@ -39,3 +39,19 @@ python training/mayeklearn.py "$db" train updates/mayekverify/fiction.delta "$TO
 Use the matching model.TGT tokenizer, original .work/reader weights, protected BPCC and IN22 resources and a new output directory with space for two model copies. Use clean short reference pairs for the benchmark. The benchmark and linked review groups are excluded from this tuning pass. Previously trained parents may have seen older prompts.
 
 The conservative trainer prioritizes approved examples and fills its budget from existing corpus examples with grammar cues and replay. It can train on the corpus alone. Check run.json for the actual training fingerprints. Reduce long examples to aligned sentences if token limits are exceeded. The candidate is scored against the parent on chrF and MayekVerify flags. Only a higher chrF with no increase in flagged rows earns a review recommendation. Inspect evaluation.json and review translations before installing candidate.delta. The active model is never overwritten.
+
+## Continuous intake
+
+Use the initialized database above. Place trusted, authorized local files directly in the inbox. Markdown also supports Mayek first with blank lines between paragraphs. Use headings or horizontal rules to separate sections. Review paragraph order and sentence boundaries before accepting examples.
+
+Create a separate local JSON manifest, e.g. `.work/sources.json`. Replace the placeholders with a licensed raw file and its trusted digest.
+
+```json
+[{"url":"https://raw.githubusercontent.com/OWNER/REPO/COMMIT/pairs.csv","sha256":"REPLACE_WITH_64_LOWERCASE_HEX_DIGITS","licence":"CC-BY-4.0"}]
+```
+
+```sh
+python training/mayeklearn.py "$db" sync .work/inbox --manifest .work/sources.json --interval 900
+```
+
+Omit the interval for one pass or the manifest for offline operation. The foreground loop rereads the manifest each pass, skips previously imported pins, and retries failed files next pass. Stop with Ctrl+C. Update the digest to import a new version. Up to 32 sources per manifest are supported. MayekWeb supports an unauthenticated HTTP CONNECT proxy via HTTPS_PROXY. Downloads remain pinned to raw GitHub. Review and training remain separate explicit steps. No background service is installed.

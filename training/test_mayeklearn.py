@@ -54,3 +54,44 @@ class LearnTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             fetch(url, "0" * 64)
         self.assertEqual(fetch(url, checksum), b"test")
+
+    def test_mayek_first_books(self):
+        book = "## Chapter\nꯆꯠꯄꯥ\n\n**Go**\n\nꯆꯥꯕꯥ\n\nEat\n---\nWait\n# Heading\nꯆꯠꯄꯥ"
+        self.assertEqual(
+            list(pairs(book.encode(), ".md")), [("Go", "ꯆꯠꯄꯥ"), ("Eat", "ꯆꯥꯕꯥ")]
+        )
+
+    @patch("mayeklearn.fetch")
+    def test_sync(self, download):
+        import json
+
+        from mayeklearn import sync
+
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp)
+            db = path / "db"
+            with Graph(db, create=True):
+                pass
+            (path / "local.md").write_text("Go\n\nꯆꯠꯄꯥ")
+            manifest = path / "sources.json"
+            download.return_value = "Eat|ꯆꯥꯕꯥ".encode()
+            item = {
+                "url": "https://raw.githubusercontent.com/example/data/main/file.md",
+                "sha256": hashlib.sha256(download.return_value).hexdigest(),
+                "licence": "CC0-1.0",
+            }
+            manifest.write_text(json.dumps([item]))
+            for _ in range(2):
+                self.assertFalse(sync(db, path, "authorised-local", manifest))
+            download.assert_called_once()
+            with Graph(db) as g:
+                self.assertEqual(
+                    g.db.execute(
+                        "SELECT count(*) FROM node WHERE status='candidate'"
+                    ).fetchone()[0],
+                    2,
+                )
+                self.assertFalse(list(training_rows(g, set())))
+            manifest.write_text(json.dumps([dict(item, licence="authorised-local")]))
+            self.assertTrue(sync(db, path, "authorised-local", manifest))
+            download.assert_called_once()

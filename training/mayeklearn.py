@@ -7,6 +7,7 @@ import io
 import itertools
 import json
 import re
+import time
 import zipfile
 from collections import Counter
 from pathlib import Path
@@ -14,7 +15,7 @@ from pathlib import Path
 from feedback import eligible
 from mayekgraph.store import LICENSES, Graph, key, norm
 from mayekverify import verify
-from mayekweb import LIMIT, fetch
+from mayekweb import LIMIT, fetch, sources
 
 FORMATS = {".txt", ".md", ".csv", ".tsv", ".jsonl", ".pdf", ".docx"}
 
@@ -67,6 +68,10 @@ def pairs(data, ext):
     pending = ""
     for line in paragraphs(data, ext):
         s = line.strip().strip("*").strip()
+        if ext == ".md":
+            if not s:
+                continue
+            s = s.replace("**", "").removeprefix("> ").strip()
         if not s or s.startswith("#") or s == "---":
             pending = ""
             continue
@@ -80,10 +85,21 @@ def pairs(data, ext):
                     yield x, y
                     break
         elif re.search("[ꯀ-ꯚ]", s):
-            if pending:
+            if pending and not re.search("[ꯀ-ꯚ]", pending):
                 yield pending, s
+            elif ext == ".md":
+                pending = s
+                continue
             pending = ""
         else:
+            if (
+                ext == ".md"
+                and re.search("[ꯀ-ꯚ]", pending)
+                and re.search("[A-Za-z]", s)
+            ):
+                yield s, pending
+                pending = ""
+                continue
             pending = s if re.search("[A-Za-z]", s) else ""
 
 
@@ -182,6 +198,59 @@ def fit(a):
     print(json.dumps(result))
 
 
+def sync(db, path, licence, manifest=None):
+    files = (
+        sorted(
+            f
+            for f in path.iterdir()
+            if f.is_file() and not f.is_symlink() and f.suffix.lower() in FORMATS
+        )
+        if path.is_dir()
+        else [path]
+    )
+    failed = False
+
+    def report(origin, result):
+        print(json.dumps({str(origin): result}, ensure_ascii=False), flush=True)
+
+    for f in files:
+        try:
+            with f.open("rb") as stream:
+                data = stream.read(LIMIT + 1)
+            with Graph(db, write=True) as g:
+                stats = stage(g, str(f.resolve()), licence, data, f.suffix.lower())
+            report(f, stats)
+        except Exception as exc:  # noqa: BLE001
+            failed = True
+            report(f, str(exc))
+    if manifest is None:
+        return failed
+    try:
+        entries = sources(manifest)
+    except (OSError, ValueError) as exc:
+        report(manifest, str(exc))
+        return True
+    for item in entries:
+        url, pin, rights = item["url"], item["sha256"], item["licence"]
+        try:
+            with Graph(db) as g:
+                known = g.db.execute(
+                    "SELECT 1 FROM source WHERE origin=? AND licence=? AND digest=?",
+                    (url, rights, pin),
+                ).fetchone()
+            if known:
+                report(url, {"unchanged": 1})
+                continue
+            data = fetch(url, pin)
+            with Graph(db, write=True) as g:
+                stats = stage(g, url, rights, data, Path(url).suffix.lower())
+            report(url, stats)
+        except Exception as exc:  # noqa: BLE001
+            failed = True
+            report(url, str(exc))
+    return failed
+
+
 def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("db", type=Path)
@@ -199,6 +268,14 @@ def main():
             ),
             required=True,
         )
+    batch = sub.add_parser(
+        "sync", help="Import an inbox and optional pinned web sources"
+    )
+    batch.add_argument("path", type=Path)
+    batch.add_argument("--manifest", type=Path)
+    batch.add_argument(
+        "--interval", type=int, default=0, help="Poll every N seconds (default once)"
+    )
     sub.add_parser("queue")
     train = sub.add_parser("train")
     for arg in ("parent", "tokenizer", "benchmark", "output"):
@@ -234,26 +311,18 @@ def main():
                 json.dumps(stage(g, a.url, a.licence, data, Path(a.url).suffix.lower()))
             )
         return
-    files = (
-        sorted(
-            f
-            for f in a.path.iterdir()
-            if f.is_file() and not f.is_symlink() and f.suffix.lower() in FORMATS
-        )
-        if a.path.is_dir()
-        else [a.path]
-    )
-    failed = False
-    for f in files:
-        try:
-            with f.open("rb") as stream:
-                data = stream.read(LIMIT + 1)
-            with Graph(a.db, write=True) as g:
-                stats = stage(g, str(f.resolve()), a.licence, data, f.suffix.lower())
-            print(json.dumps({str(f): stats}))
-        except Exception as exc:  # noqa: BLE001 - isolate malformed files in a batch
-            failed = True
-            print(json.dumps({str(f): str(exc)}))
+    if a.action == "scan":
+        failed = sync(a.db, a.path, a.licence)
+    else:
+        if a.interval and a.interval < 60:
+            p.error("Use at least 60 seconds between scans")
+        if not a.path.is_dir():
+            p.error("Expected an inbox directory")
+        while True:
+            failed = sync(a.db, a.path, "authorised-local", a.manifest)
+            if not a.interval:
+                break
+            time.sleep(a.interval)
     if failed:
         raise SystemExit(1)
 
