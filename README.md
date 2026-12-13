@@ -6,11 +6,13 @@ Mayek translates English plain text into Manipuri written in **Meitei Mayek**. D
 
 > **Mayek produces drafts.** Mayek can leave out “not”, change a name or give an unrelated answer. Keep the English text and ask a fluent Manipuri speaker to check important translations.
 
-## [Download Beta 2 for Windows](https://github.com/pastemedia/Manipuri-AI/releases/tag/v0.1.0-beta.2)
+## [Download Beta 3 for Windows](https://github.com/pastemedia/Manipuri-AI/releases/tag/v0.1.0-beta.3)
 
-Choose **Mayek-Documents-v0.1.0-beta.2.zip** (207 MB) from the link at the top of the release notes. Extract it into a new folder, install Python 3.13 x64 with Tk and the Windows Python launcher, then run **Set up Mayek.cmd** once online.
+Use the **Mayek-Documents-v0.1.0-beta.3.zip** link (259 MB) at the top of the release notes. Extract everything into a new folder. Install Python 3.13 x64 with Tk and the Windows Python launcher, then run **Set up Mayek.cmd** once online.
 
-Open **Translate lessons.cmd** for short conversations, dates, times and shopping. Try **examples/lessons.txt**. For longer texts, use **Translate document.cmd**. Both work offline after setup. See the [Lessons guide and evaluation](https://github.com/pastemedia/Manipuri-AI/blob/v0.1.0-beta.2/LESSONS.md) and [tagged source](https://github.com/pastemedia/Manipuri-AI/tree/v0.1.0-beta.2).
+Open **Translate practice.cmd**, choose **Fiction** and try **examples/practice.txt**. You can also choose Verb Lab, Questions, Dialogue, Relationships, Stories or Reports. The [Practice guide](https://github.com/pastemedia/Manipuri-AI/blob/v0.1.0-beta.3/PRACTICE.md) explains the results and limitations of each model.
+
+Beta 3 includes the [Beta 2](https://github.com/pastemedia/Manipuri-AI/releases/tag/v0.1.0-beta.2) readers. Open **Translate lessons.cmd** for dates, times and shopping or **Translate document.cmd** for longer documents and personal corrections. Translation works offline after setup. [Browse the Beta 3 source](https://github.com/pastemedia/Manipuri-AI/tree/v0.1.0-beta.3).
 
 ## Download Beta 1 apps
 
