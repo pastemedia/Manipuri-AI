@@ -23,6 +23,8 @@ See [checksums](https://github.com/pastemedia/Manipuri-AI/releases/download/v0.1
 
 An optional [MayekGraph add-on](MAYEKGRAPH_PROGRESS.md) checks Practice drafts against local linguistic evidence. The [benchmark report](MAYEKGRAPH_BENCHMARKS.md) separates targeted checks from reference-based translation scores. The released Beta 3 weights remain the default.
 
+The [offline context preview](MAYEKGRAPH_CONTEXT.md) adds English word senses, idiom review and participant checks to the Windows Practice reader. It includes a separate PAWS evaluation and an optional second draft for selected meaning conflicts.
+
 ## Start a session
 
 On the prepared PC, open [Teach Mayek.cmd](Teach%20Mayek.cmd). A fresh checkout needs the local setup below.

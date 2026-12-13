@@ -118,12 +118,36 @@ def retry(engine, prompt):
 class Practice:
     """Use the selected decoder throughout. Never look up a saved translation."""
 
-    def __init__(self, mode, folder=FOLDER, *, graph=None, level="auto", glossary=None):
+    def __init__(
+        self,
+        mode,
+        folder=FOLDER,
+        *,
+        graph=None,
+        level="auto",
+        glossary=None,
+        context_pack=None,
+    ):
+        self.context_pack = context_pack
         if mode not in MODES:
             raise ValueError("Unknown practice reader")
         self.graph, self.level, self.glossary = graph, str(level), glossary
         self.mode = mode
         self.engine = LessonReader(folder, model=mode)
+
+    def alternatives(self, prompt):
+        # Same decoder, without re-entering the outer session or consuming
+        # split flags. Only completed hypotheses are returned by decode.
+        if len(self.engine.encode(prompt)) > 150:
+            return ()
+        results = []
+
+        def collect(en, first, choices):
+            results.extend(choices)
+            return first
+
+        next(self.engine.decode([prompt], self.engine.engine, choose=collect))
+        return results
 
     def stream(self, text):
         # LessonReader uses just one decoder and has no refine pass. Keep
@@ -132,7 +156,13 @@ class Practice:
         if self.graph is not None and self.level != "0":
             from mayekgraph.reason import Session
 
-            session = Session(self.graph, self.level, self.glossary)
+            session = Session(
+                self.graph,
+                self.level,
+                self.glossary,
+                pack=self.context_pack,
+                retry=self.alternatives,
+            )
             details = deque()
 
             def choose(en, first, choices):
@@ -187,7 +217,14 @@ def main():
     parser.add_argument(
         "--glossary", type=Path, help="JSON object mapping English terms to Mayek"
     )
+    parser.add_argument(
+        "--context-pack",
+        type=Path,
+        help="Optional offline English context pack (auto or levels 3 and 4)",
+    )
     args = parser.parse_args()
+    if args.context_pack and not args.graph:
+        parser.error("--context-pack requires --graph")
     if args.glossary and not args.graph:
         parser.error("--glossary requires --graph")
     if not args.source:
@@ -241,7 +278,28 @@ def main():
                     exc,
                     file=sys.stderr,
                 )
-        doc = Practice(mode, graph=graph, level=args.level, glossary=glossary)
+        pack = None
+        if graph and args.context_pack and args.level in ("auto", "3", "4"):
+            try:
+                from mayekgraph.context_pack import ContextPack
+
+                pack = ContextPack.load(args.context_pack)
+            except (
+                OSError,
+                ImportError,
+                ValueError,
+                TypeError,
+                KeyError,
+                RecursionError,
+            ) as exc:
+                print(
+                    "Context pack unavailable, using MayekGraph alone.",
+                    exc,
+                    file=sys.stderr,
+                )
+        doc = Practice(
+            mode, graph=graph, level=args.level, glossary=glossary, context_pack=pack
+        )
         counts = reader.translate_file(args.source, dest, doc)
     print("Saved", dest, dict(counts))
     print("Keep the review log private. It includes your source and draft.")

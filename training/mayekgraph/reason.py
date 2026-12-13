@@ -252,7 +252,8 @@ def constrain(graph, f, text):
 
 
 class Session:
-    def __init__(self, graph, level="auto", glossary=None):
+    def __init__(self, graph, level="auto", glossary=None, *, pack=None, retry=None):
+        self.pack, self.retry = pack, retry
         if level not in ("auto", "0", "1", "2", "3", "4"):
             raise ValueError("Unknown assistance level")
         self.graph = graph
@@ -274,7 +275,11 @@ class Session:
     def choose(self, en, first, choices):
         self.calls += 1
         try:
-            if self.level == "0" or script(en) != "Latn" or not first[0].strip():
+            if self.level == "0" or script(en) != "Latn":
+                return first, ""
+            if not first[0].strip() and not (
+                self.pack and self.retry and self.level in ("auto", "3", "4")
+            ):
                 return first, ""
             f = analyse(en)
             # Beam disagreement is observable on this decoder, but is not
@@ -285,7 +290,7 @@ class Session:
                 if self.level == "auto"
                 else int(self.level)
             )
-            if self.level == "auto" and self.terms:
+            if self.level == "auto" and (self.terms or self.pack):
                 level = max(1, level)
             if (
                 self.level == "auto"
@@ -514,14 +519,23 @@ class Session:
                 continue
             best = (alt, issue)
             loss = sum(after.values())
+        original = best
+        if self.pack and (level >= 3 or self.level == "auto"):
+            from .semantics import refine
+
+            best, more = refine(
+                en, f, best, options, terms, hits, self.pack, self.retry, NEG_END
+            )
+            notes.extend(more)
         notes.extend(checks(best[0]))
         if best != first:
             self.changed += 1
+        if best != first and best == original:
             notes.append(
                 "review graph inflection"
                 if best[0] == proposed
                 else "review reranked beam"
             )
-        if level >= 4:
+        if level >= 4 and best[0].strip():
             self.context.update(en, f, best[0], terms)
         return best, " · ".join(dict.fromkeys(notes))
