@@ -332,7 +332,7 @@ class Reader:
             return_end_token=True,
         )
 
-    def decode(self, sentences, engine):
+    def decode(self, sentences, engine, *, choose=None):
         outputs = self.hypotheses(sentences, engine)
         for en, result in zip(sentences, outputs, strict=True):
             choices = []
@@ -358,12 +358,13 @@ class Reader:
                         choices.append((text, review(en, text) or "check dialogue"))
             if choices and (engine is self.updated or getattr(self, "genre", None)):
                 # Among complete beams, prefer those retaining checked details.
-                yield min(choices, key=lambda pair: self.rank(en, pair))
-                continue
-            yield next(
-                (v for v in choices if not v[1]),
-                choices[0] if choices else ("", "length limit"),
-            )
+                first = min(choices, key=lambda pair: self.rank(en, pair))
+            else:
+                first = next(
+                    (v for v in choices if not v[1]),
+                    choices[0] if choices else ("", "length limit"),
+                )
+            yield choose(en, first, choices) if choose else first
 
 
 def units(text, reader):

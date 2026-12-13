@@ -1,7 +1,12 @@
 """Translate an English text file with one of the offline Mayek practice readers."""
 
 import argparse
+import json
 import re
+import sqlite3
+import sys
+from collections import deque
+from contextlib import ExitStack
 from itertools import islice
 from pathlib import Path
 
@@ -113,24 +118,46 @@ def retry(engine, prompt):
 class Practice:
     """Use the selected decoder throughout. Never look up a saved translation."""
 
-    def __init__(self, mode, folder=FOLDER):
+    def __init__(self, mode, folder=FOLDER, *, graph=None, level="auto", glossary=None):
         if mode not in MODES:
             raise ValueError("Unknown practice reader")
+        self.graph, self.level, self.glossary = graph, str(level), glossary
         self.mode = mode
         self.engine = LessonReader(folder, model=mode)
 
     def stream(self, text):
+        # LessonReader uses just one decoder and has no refine pass. Keep
+        # assistance inside this generator so concurrent files share no context.
+        session = None
+        if self.graph is not None and self.level != "0":
+            from mayekgraph.reason import Session
+
+            session = Session(self.graph, self.level, self.glossary)
+            details = deque()
+
+            def choose(en, first, choices):
+                if next(split_flags):
+                    details.append("")
+                    return first
+                selected, note = session.choose(en, first, choices)
+                details.append(note)
+                return selected
+
         spans = pieces(text, self.engine)
         while group := list(islice(spans, 16)):
             inputs = [p for _, p, _ in group if p]
-            outputs = iter(self.engine.translate(inputs)) if inputs else iter(())
+            if session and inputs:
+                split_flags = iter(split for _, prompt, split in group if prompt)
+                outputs = self.engine.decode(inputs, self.engine.engine, choose=choose)
+            else:
+                outputs = iter(self.engine.translate(inputs)) if inputs else iter(())
             for source, prompt, split in group:
                 if not prompt:
                     yield source, source, "copy", ""
                     continue
                 draft, issue = next(outputs)
                 method = "Mayek " + self.mode
-                notes = []
+                notes = [details.popleft()] if session else []
                 if split:
                     notes.append("check sentence split")
                 if not draft.strip():
@@ -153,7 +180,16 @@ def main():
     )
     parser.add_argument("source", type=Path, nargs="?")
     parser.add_argument("destination", type=Path, nargs="?")
+    parser.add_argument("--graph", type=Path, help="Optional local MayekGraph database")
+    parser.add_argument(
+        "--level", choices=["auto", "0", "1", "2", "3", "4"], default="auto"
+    )
+    parser.add_argument(
+        "--glossary", type=Path, help="JSON object mapping English terms to Mayek"
+    )
     args = parser.parse_args()
+    if args.glossary and not args.graph:
+        parser.error("--glossary requires --graph")
     if not args.source:
         import tkinter as tk
         from tkinter import filedialog
@@ -187,7 +223,26 @@ def main():
             "Extract the complete Beta 3 ZIP including .work to use this reader."
         )
     print("Translating with", MODES[mode], flush=True)
-    counts = reader.translate_file(args.source, dest, Practice(mode))
+    with ExitStack() as stack:
+        graph = glossary = None
+        if args.graph and args.level != "0":
+            try:
+                from mayekgraph.reason import Session
+                from mayekgraph.store import Graph
+
+                graph = stack.enter_context(Graph(args.graph))
+                if args.glossary:
+                    glossary = json.loads(args.glossary.read_text(encoding="utf-8-sig"))
+                    Session(graph, args.level, glossary)
+            except (OSError, ImportError, ValueError, TypeError, sqlite3.Error) as exc:
+                graph = None
+                print(
+                    "MayekGraph unavailable, using original reader.",
+                    exc,
+                    file=sys.stderr,
+                )
+        doc = Practice(mode, graph=graph, level=args.level, glossary=glossary)
+        counts = reader.translate_file(args.source, dest, doc)
     print("Saved", dest, dict(counts))
     print("Keep the review log private. It includes your source and draft.")
 

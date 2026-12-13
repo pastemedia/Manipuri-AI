@@ -19,6 +19,10 @@ The standalone apps translate in sections and keep unfinished work on the device
 
 See [checksums](https://github.com/pastemedia/Manipuri-AI/releases/download/v0.1.0-beta.1/SHA256SUMS.txt), [third-party notices](THIRD-PARTY-NOTICES.txt) and the [evaluation results](ROADMAP.md). Do not post private text or your local profile in public issues.
 
+## MayekGraph development preview
+
+An optional [MayekGraph add-on](MAYEKGRAPH_PROGRESS.md) checks Practice drafts against local linguistic evidence. The [benchmark report](MAYEKGRAPH_BENCHMARKS.md) separates targeted checks from reference-based translation scores. The released Beta 3 weights remain the default.
+
 ## Start a session
 
 On the prepared PC, open [Teach Mayek.cmd](Teach%20Mayek.cmd). A fresh checkout needs the local setup below.
