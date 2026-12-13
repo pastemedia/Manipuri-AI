@@ -116,7 +116,9 @@ def retry(engine, prompt):
 
 
 class Practice:
-    """Use the selected decoder throughout. Never look up a saved translation."""
+    """Translate with the selected reader and optional document assistance."""
+
+    word_engine = None
 
     def __init__(
         self,
@@ -127,6 +129,7 @@ class Practice:
         level="auto",
         glossary=None,
         context_pack=None,
+        word_update=None,
     ):
         self.context_pack = context_pack
         if mode not in MODES:
@@ -134,6 +137,31 @@ class Practice:
         self.graph, self.level, self.glossary = graph, str(level), glossary
         self.mode = mode
         self.engine = LessonReader(folder, model=mode)
+
+        if word_update is not None:
+            from reader_update import load_engine
+
+            if (
+                mode != "fiction"
+                or graph is None
+                or self.level not in ("auto", "3", "4")
+            ):
+                raise ValueError(
+                    "The vocabulary update requires Fiction and graph level auto, 3 or 4"
+                )
+            try:
+                self.word_engine = load_engine(
+                    folder, "words", threads=2, delta_path=word_update
+                )
+            except (RuntimeError, ValueError, OSError) as exc:
+                print(
+                    "Vocabulary update unavailable, keeping Fiction.",
+                    exc,
+                    file=sys.stderr,
+                )
+
+    def vocabulary(self, prompt):
+        return next(self.engine.decode([prompt], self.word_engine))
 
     def alternatives(self, prompt):
         # Same decoder, without re-entering the outer session or consuming
@@ -162,6 +190,7 @@ class Practice:
                 self.glossary,
                 pack=self.context_pack,
                 retry=self.alternatives,
+                vocabulary=self.vocabulary if self.word_engine is not None else None,
             )
             details = deque()
 
@@ -222,7 +251,22 @@ def main():
         type=Path,
         help="Optional offline English context pack (auto or levels 3 and 4)",
     )
+    parser.add_argument(
+        "--word-update",
+        type=Path,
+        help="Optional vocabulary decoder delta for Fiction with MayekGraph",
+    )
     args = parser.parse_args()
+    if args.word_update:
+        if (
+            not args.graph
+            or args.mode not in (None, "fiction")
+            or args.level not in ("auto", "3", "4")
+        ):
+            parser.error(
+                "--word-update requires Fiction and --graph with level auto, 3 or 4"
+            )
+        args.mode = "fiction"
     if args.context_pack and not args.graph:
         parser.error("--context-pack requires --graph")
     if args.glossary and not args.graph:
@@ -252,7 +296,8 @@ def main():
         finally:
             root.destroy()
     mode = args.mode or "fiction"
-    dest = args.destination or args.source.with_suffix("." + mode + ".txt")
+    suffix = "words" if args.word_update else mode
+    dest = args.destination or args.source.with_suffix("." + suffix + ".txt")
     if dest.exists() or Path(str(dest) + ".review.jsonl").exists():
         raise SystemExit("Choose an unused output name. Existing files are protected.")
     if not (FOLDER / (mode + ".delta")).is_file():
@@ -298,7 +343,12 @@ def main():
                     file=sys.stderr,
                 )
         doc = Practice(
-            mode, graph=graph, level=args.level, glossary=glossary, context_pack=pack
+            mode,
+            graph=graph,
+            level=args.level,
+            glossary=glossary,
+            context_pack=pack,
+            word_update=args.word_update if graph else None,
         )
         counts = reader.translate_file(args.source, dest, doc)
     print("Saved", dest, dict(counts))

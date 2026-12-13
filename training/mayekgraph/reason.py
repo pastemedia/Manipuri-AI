@@ -252,7 +252,17 @@ def constrain(graph, f, text):
 
 
 class Session:
-    def __init__(self, graph, level="auto", glossary=None, *, pack=None, retry=None):
+    def __init__(
+        self,
+        graph,
+        level="auto",
+        glossary=None,
+        *,
+        pack=None,
+        retry=None,
+        vocabulary=None,
+    ):
+        self.vocabulary = vocabulary
         self.pack, self.retry = pack, retry
         if level not in ("auto", "0", "1", "2", "3", "4"):
             raise ValueError("Unknown assistance level")
@@ -290,7 +300,7 @@ class Session:
                 if self.level == "auto"
                 else int(self.level)
             )
-            if self.level == "auto" and (self.terms or self.pack):
+            if self.level == "auto" and (self.terms or self.pack or self.vocabulary):
                 level = max(1, level)
             if (
                 self.level == "auto"
@@ -527,6 +537,17 @@ class Session:
                 en, f, best, options, terms, hits, self.pack, self.retry, NEG_END
             )
             notes.extend(more)
+        if (
+            self.vocabulary
+            and (level >= 3 or self.level == "auto")
+            and best == first
+            and not terms
+        ):
+            from .words import consider
+
+            best, note = consider(en, best, self.vocabulary, checks, NEG_END)
+            if note:
+                notes.append(note)
         notes.extend(checks(best[0]))
         if best != first:
             self.changed += 1

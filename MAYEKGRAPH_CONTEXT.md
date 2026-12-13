@@ -11,6 +11,21 @@ This optional add-on for **Mayek Documents Beta 3 on Windows** checks the meanin
 
 The extracted Python entry point translated all 13 examples on Linux with the Beta 3 reader. The Windows batch file has not been run on Windows. No Android change is included.
 
+## Optional Words preview
+
+Words adds a second decoder fine-tuned on short vocabulary lessons. It leaves the default reader and Context launcher alone. Extract the private Words ZIP beside the existing `Mayek-Documents` folder, open **Try Mayek Words.cmd** inside that folder and choose `MayekWords\Examples.txt` or a fresh English file. The launcher selects Fiction. Check the resulting `.words.txt` and its private `.review.jsonl` log. The extracted Python entry point translated eight examples on Linux. The Windows launcher still needs a Windows test.
+
+For a source checkout with the Beta 3 files in place, use Python 3.12 with `PYTHONPATH=training:tools` on Linux. For a separately trained trial, see [Mixed reading](updates/mixed-reading/README.md). Its results differ from the original private preview.
+
+```bash
+python training/practice.py --graph .work/preview.sqlite --context-pack .work/context --word-update .work/words.delta example.txt
+python tools/mayekgraph_kit.py .work/words.zip --context-pack .work/context --word-update .work/words.delta
+```
+
+The second reader uses extra memory. At graph levels auto, 3 or 4, it can try one more translation if the original still stands, no user glossary term matched, and exactly one supported context indicates a missing term. The [selection checks](training/mayekgraph/words.py) cover a limited range of contexts, including sibling age and software use. A successful change records the previous draft. Other text continues through the normal reader. The selector can miss alternative spellings and cannot verify the roles of every participant.
+
+The first experiment used 489 new training pairs, 55 development pairs and 37 separate test inputs. With the same Context candidates, the expected vocabulary appeared in 24 of 37 baseline drafts and 32 of 37 preview drafts. Four drafts in each run matched the complete normalized reference. Review flags rose from 4 to 11. The 64 IN22 inputs from the shuffled slice `[400:432]` of each domain produced identical translations across the two runs. The targeted references are AI drafts with no independent language review. The results below describe the original Context experiment.
+
 ## What changes a draft
 
 - **WordNet** supplies sense identifiers for 11,529 English verb entries and two noun phrases. Twenty targeted verb patterns can generate review hints. A smaller set of rules checks physical versus figurative uses of “kick the bucket”, disclosure versus literal “spill the beans”, approval versus a green light, and running software.

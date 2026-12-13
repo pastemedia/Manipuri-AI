@@ -24,6 +24,8 @@ def make_update(base, tuned):
 
 
 def apply_update(base, blob):
+    if len(blob) < HEADER.size:
+        raise ValueError("Incomplete reader update")
     magic, before, after, start = HEADER.unpack_from(blob)
     delta = np.frombuffer(blob, dtype=np.uint8, offset=HEADER.size)
     if (
@@ -39,7 +41,7 @@ def apply_update(base, blob):
     return data.tobytes()
 
 
-def load_engine(folder, name="phrasing", *, threads=3):
+def load_engine(folder, name="phrasing", *, threads=3, delta_path=None):
     import ctranslate2
 
     files = {
@@ -47,7 +49,8 @@ def load_engine(folder, name="phrasing", *, threads=3):
         for n in ["config.json", "target_vocabulary.json", "source_vocabulary.json"]
     }
     files["model.bin"] = apply_update(
-        (folder / "model.bin").read_bytes(), (folder / (name + ".delta")).read_bytes()
+        (folder / "model.bin").read_bytes(),
+        (delta_path or (folder / (name + ".delta"))).read_bytes(),
     )
     return ctranslate2.Translator(
         "mayek-" + name, compute_type="int8", intra_threads=threads, files=files
