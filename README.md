@@ -1,4 +1,13 @@
-# Mayek · English to Manipuri
+# Mayek AI · All-in-One Offline English to Manipuri Desktop
+
+**Author:** SB LUWANG · **Company:** OMEGA OFFSET PRINTERS  
+**Website:** https://omegaoffsetprinters.in · **Email:** mail@omegaoffsetprinters.com · **Phone:** +91-9774991814
+
+**[Download All-in-One Desktop (`v0.2.0-beta.1`)](https://github.com/pastemedia/Manipuri-AI/releases/tag/v0.2.0-beta.1)** · Choose **Mayek-Desktop-v0.2.0-beta.1.zip** (`142 MB`) for the complete unified offline desktop suite. Extract it into a writable folder, run **Set up Mayek.cmd** once online (Python 3.13 x64), and launch **Mayek Desktop.cmd** anytime offline:
+
+- **All-in-One Desktop App (`Mayek Desktop.cmd` / `training/mayek_desktop.py`)**: single dark-mode desktop window combining **IndicTrans2-200M** translation, **MayekGraph** (20 verb roots / 108 forms / 22 senses), **MayekGrammar**, **WordNet/MAGPIE/PropBank Context Pack**, **bidirectional Meitei Mayek ↔ Bengali script conversion (`MayekScript`)**, offline `.txt` document export (`.mayek.txt` + `.review.jsonl`), and instant **local SQLite correction memory**.
+- **Optimized Rust/WASM Standalone Clients**: rebuilt **Mayek.html**, **Mayek.exe**, and **Mayek-debug.apk** with zero-allocation scratch buffers (`19 ms` median warm WASM decode).
+- **MayekLearn & DPO**: single-connection sync, in-file dedup, and optional length-normalized DPO preference tuning (`--dpo-beta`).
 
 **[Download Beta 4 (`v0.1.0-beta.4`)](https://github.com/pastemedia/Manipuri-AI/releases/tag/v0.1.0-beta.4)** · Rebuilt offline clients (**Mayek.html**, **Mayek.exe**, **Mayek-debug.apk**) with the zero-allocation Rust/WASM inference engine, plus the updated **MayekContext** add-on kit (**MayekContext-v0.1.0-beta.4.zip**) featuring:
 - **Optimized Rust/WASM engine** (`engine/src/net.rs`, `engine/src/lib.rs`) with reusable scratch buffers and bit-identical int8 output.
