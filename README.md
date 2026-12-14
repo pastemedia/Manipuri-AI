@@ -2,9 +2,19 @@
 
 Mayek translates English plain text into Manipuri written in **Meitei Mayek**. Download it once and translate offline on your Windows PC or Android phone. No account is required.
 
-[About Mayek](ABOUT.md) · [Beta 1 release notes](https://github.com/pastemedia/Manipuri-AI/releases/tag/v0.1.0-beta.1) · [Report a problem](https://github.com/pastemedia/Manipuri-AI/issues/new)
+[About Mayek](ABOUT.md) · [Beta 4 release notes](https://github.com/pastemedia/Manipuri-AI/releases/tag/v0.1.0-beta.4) · [Report a problem](https://github.com/pastemedia/Manipuri-AI/issues/new)
 
 > **Mayek produces drafts.** Mayek can leave out “not”, change a name or give an unrelated answer. Keep the English text and ask a fluent Manipuri speaker to check important translations.
+
+## [Download Beta 4 (`v0.1.0-beta.4`)](https://github.com/pastemedia/Manipuri-AI/releases/tag/v0.1.0-beta.4)
+
+Beta 4 rebuilds the standalone offline clients (**Mayek.html**, **Mayek.exe**, **Mayek-debug.apk**) with a zero-allocation Rust/WASM inference engine (`19 ms` median warm decode) and ships the updated **MayekContext-v0.1.0-beta.4.zip** add-on for Windows:
+
+- **MayekGraph Context & Grammar**: expanded to 20 Manipuri verb roots (108 inflected forms) and 22 grounded senses, cross-sentence discourse fallback, WordNet/MAGPIE/PropBank context checks, full WH-word vs. polar question checks, polite request/inability checks, and opt-in multi-sentence context windows (`--context-window`).
+- **Bidirectional MayekScript**: interchangeable Meitei Mayek ↔ Bengali script conversion (`--to mayek|bengali|auto|swap`).
+- **MayekLearn & DPO**: faster local syncing and optional length-normalized DPO preference tuning (`--dpo-beta`).
+
+[Browse the Beta 4 source](https://github.com/pastemedia/Manipuri-AI/tree/v0.1.0-beta.4).
 
 ## [Download Beta 3 for Windows](https://github.com/pastemedia/Manipuri-AI/releases/tag/v0.1.0-beta.3)
 
