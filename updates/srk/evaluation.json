@@ -1,0 +1,26 @@
+{
+  "parent": {
+    "interview": {
+      "chrf": 43.657106379520876,
+      "flags": 0,
+      "n": 5
+    },
+    "dialogue": {
+      "chrf": 73.1179411495757,
+      "flags": 0,
+      "n": 32
+    }
+  },
+  "trial": {
+    "interview": {
+      "chrf": 41.8733014996706,
+      "flags": 0,
+      "n": 5
+    },
+    "dialogue": {
+      "chrf": 72.51441093526965,
+      "flags": 0,
+      "n": 32
+    }
+  }
+}
