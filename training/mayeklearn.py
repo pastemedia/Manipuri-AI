@@ -18,6 +18,11 @@ from mayekverify import verify
 from mayekweb import LIMIT, fetch, sources
 
 FORMATS = {".txt", ".md", ".csv", ".tsv", ".jsonl", ".pdf", ".docx"}
+_RE_CELL_SPLIT = re.compile(r"[|\t]")
+_RE_HAS_ASCII = re.compile(r"[A-Za-z]")
+_RE_HAS_MAYEK = re.compile(r"[ꯀ-ꯚ]")
+_RE_WORD = re.compile(r"[a-z]+(?:'[a-z]+)?")
+_BROWSER_DIGEST = hashlib.sha256(b"browser-v1").hexdigest()
 
 
 def paragraphs(data, ext):
@@ -77,15 +82,15 @@ def pairs(data, ext):
             continue
         if s.endswith(":") and ("English" in s or "Manipuri" in s or "ꯃꯩꯇꯩ" in s):
             continue
-        cells = [v.strip() for v in re.split(r"[|\t]", s.strip("|"))]
+        cells = [v.strip() for v in _RE_CELL_SPLIT.split(s.strip("|"))]
         if len(cells) > 1:
             pending = ""
             for x, y in itertools.pairwise(cells):
-                if re.search("[A-Za-z]", x) and re.search("[ꯀ-ꯚ]", y):
+                if _RE_HAS_ASCII.search(x) and _RE_HAS_MAYEK.search(y):
                     yield x, y
                     break
-        elif re.search("[ꯀ-ꯚ]", s):
-            if pending and not re.search("[ꯀ-ꯚ]", pending):
+        elif _RE_HAS_MAYEK.search(s):
+            if pending and not _RE_HAS_MAYEK.search(pending):
                 yield pending, s
             elif ext == ".md":
                 pending = s
@@ -94,13 +99,13 @@ def pairs(data, ext):
         else:
             if (
                 ext == ".md"
-                and re.search("[ꯀ-ꯚ]", pending)
-                and re.search("[A-Za-z]", s)
+                and _RE_HAS_MAYEK.search(pending)
+                and _RE_HAS_ASCII.search(s)
             ):
                 yield s, pending
                 pending = ""
                 continue
-            pending = s if re.search("[A-Za-z]", s) else ""
+            pending = s if _RE_HAS_ASCII.search(s) else ""
 
 
 def stage(g, origin, licence, data, ext):
@@ -114,6 +119,7 @@ def stage(g, origin, licence, data, ext):
         return {"unchanged": 1}
     src = g.register(origin, licence, checksum)
     stats = Counter()
+    seen = set()
     for i, (x, y) in enumerate(pairs(data, ext), 1):
         if i > 50000:
             raise ValueError("Too many rows")
@@ -121,6 +127,11 @@ def stage(g, origin, licence, data, ext):
         if not x or not y or max(len(x), len(y)) > 6000 or "\ufffd" in x + y:
             stats["invalid"] += 1
             continue
+        pair_key = (key(x), y)
+        if pair_key in seen:
+            stats["duplicate"] += 1
+            continue
+        seen.add(pair_key)
         flags = verify(x, y)
         reason = eligible(x, y)
         if reason != "correction":
@@ -213,41 +224,41 @@ def sync(db, path, licence, manifest=None):
     def report(origin, result):
         print(json.dumps({str(origin): result}, ensure_ascii=False), flush=True)
 
-    for f in files:
+    with Graph(db, write=True) as g:
+        for f in files:
+            try:
+                with f.open("rb") as stream:
+                    data = stream.read(LIMIT + 1)
+                with g.db:
+                    stats = stage(g, str(f.resolve()), licence, data, f.suffix.lower())
+                report(f, stats)
+            except Exception as exc:  # noqa: BLE001
+                failed = True
+                report(f, str(exc))
+        if manifest is None:
+            return failed
         try:
-            with f.open("rb") as stream:
-                data = stream.read(LIMIT + 1)
-            with Graph(db, write=True) as g:
-                stats = stage(g, str(f.resolve()), licence, data, f.suffix.lower())
-            report(f, stats)
-        except Exception as exc:  # noqa: BLE001
-            failed = True
-            report(f, str(exc))
-    if manifest is None:
-        return failed
-    try:
-        entries = sources(manifest)
-    except (OSError, ValueError) as exc:
-        report(manifest, str(exc))
-        return True
-    for item in entries:
-        url, pin, rights = item["url"], item["sha256"], item["licence"]
-        try:
-            with Graph(db) as g:
+            entries = sources(manifest)
+        except (OSError, ValueError) as exc:
+            report(manifest, str(exc))
+            return True
+        for item in entries:
+            url, pin, rights = item["url"], item["sha256"], item["licence"]
+            try:
                 known = g.db.execute(
                     "SELECT 1 FROM source WHERE origin=? AND licence=? AND digest=?",
                     (url, rights, pin),
                 ).fetchone()
-            if known:
-                report(url, {"unchanged": 1})
-                continue
-            data = fetch(url, pin)
-            with Graph(db, write=True) as g:
-                stats = stage(g, url, rights, data, Path(url).suffix.lower())
-            report(url, stats)
-        except Exception as exc:  # noqa: BLE001
-            failed = True
-            report(url, str(exc))
+                if known:
+                    report(url, {"unchanged": 1})
+                    continue
+                data = fetch(url, pin)
+                with g.db:
+                    stats = stage(g, url, rights, data, Path(url).suffix.lower())
+                report(url, stats)
+            except Exception as exc:  # noqa: BLE001
+                failed = True
+                report(url, str(exc))
     return failed
 
 
@@ -372,14 +383,14 @@ def receive_web(g, record):
     node = g.add(src,1,"example",record["en"],record["mni"],record,
                  status="supplied",confidence=record["confidence"])
     from mayekgraph.knowledge import cues
-    concepts=g.register("MayekBrowser topic taxonomy","authorised-local",hashlib.sha256(b"browser-v1").hexdigest())
+    concepts = g.register("MayekBrowser topic taxonomy", "authorised-local", _BROWSER_DIGEST)
     for label in set(cues(record["en"])) | set(record.get("categories", [])):
-        concept = g.add(concepts, 1, "concept", label, label, status="supplied",confidence=1)
+        concept = g.add(concepts, 1, "concept", label, label, status="supplied", confidence=1)
         g.link(node, "has_topic", concept)
-        g.link(concept,"example",node)
+        g.link(concept, "example", node)
         for rule in g.lookup(label, "rule"):
             g.link(node, "illustrates", rule["id"])
-    for word in set(key(record["en"]).strip(".?!").split()):
+    for word in set(_RE_WORD.findall(key(record["en"]))):
         for entry in g.lookup(word, "lexeme"):
             g.link(node, "mentions", entry["id"])
     g.changed()

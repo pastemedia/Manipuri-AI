@@ -132,19 +132,180 @@ FORMS = {
         {
             "negative_perfect": "ꯂꯥꯛꯇ꯭ꯔꯤꯕ꯭ꯔꯥ",
             "negative_past": "ꯂꯥꯛꯈꯤꯗꯕ꯭ꯔꯥ",
+            "prohibition": "ꯂꯥꯛꯀꯅꯨ",
             "past": "ꯂꯥꯛꯈꯤ",
             "future": "ꯂꯥꯛꯀꯅꯤ",
         },
     ),
     "drink": (
         "ꯊꯛ",
-        {"negative_perfect": "ꯊꯛꯇ꯭ꯔꯤꯕ꯭ꯔꯥ", "negative_past": "ꯊꯛꯈꯤꯗꯕ꯭ꯔꯥ", "past": "ꯊꯛꯈꯤ"},
+        {
+            "negative_perfect": "ꯊꯛꯇ꯭ꯔꯤꯕ꯭ꯔꯥ",
+            "negative_past": "ꯊꯛꯈꯤꯗꯕ꯭ꯔꯥ",
+            "prohibition": "ꯊꯛꯀꯅꯨ",
+            "past": "ꯊꯛꯈꯤ",
+        },
     ),
     "sleep": (
         "ꯇꯨꯝ",
-        {"negative_perfect": "ꯇꯨꯝꯗ꯭ꯔꯤꯕ꯭ꯔꯥ", "negative_past": "ꯇꯨꯝꯈꯤꯗꯕ꯭ꯔꯥ", "past": "ꯇꯨꯝꯈꯤ"},
+        {
+            "negative_perfect": "ꯇꯨꯝꯗ꯭ꯔꯤꯕ꯭ꯔꯥ",
+            "negative_past": "ꯇꯨꯝꯈꯤꯗꯕ꯭ꯔꯥ",
+            "prohibition": "ꯇꯨꯝꯒꯅꯨ",
+            "past": "ꯇꯨꯝꯈꯤ",
+        },
     ),
     "run": ("ꯆꯦꯟ", {"progressive": "ꯆꯦꯜꯂꯤ", "completed": "ꯆꯦꯜꯂꯦ", "past": "ꯆꯦꯟꯈꯤ"}),
+    "read": (
+        "ꯄꯥ",
+        {
+            "past": "ꯄꯥꯈꯤ",
+            "progressive": "ꯄꯥꯔꯤ",
+            "future": "ꯄꯥꯒꯅꯤ",
+            "prohibition": "ꯄꯥꯒꯅꯨ",
+            "negative_past": "ꯄꯥꯈꯤꯗꯕ꯭ꯔꯥ",
+            "negative_perfect": "ꯄꯥꯗ꯭ꯔꯤꯕ꯭ꯔꯥ",
+            "polite": "ꯄꯥꯕꯤꯌꯨ",
+        },
+    ),
+    "write": (
+        "ꯏ",
+        {
+            "past": "ꯏꯈꯤ",
+            "progressive": "ꯏꯔꯤ",
+            "future": "ꯏꯒꯅꯤ",
+            "prohibition": "ꯏꯒꯅꯨ",
+            "negative_past": "ꯏꯈꯤꯗꯕ꯭ꯔꯥ",
+            "negative_perfect": "ꯏꯗ꯭ꯔꯤꯕ꯭ꯔꯥ",
+            "polite": "ꯏꯕꯤꯌꯨ",
+        },
+    ),
+    "give": (
+        "ꯄꯤ",
+        {
+            "past": "ꯄꯤꯈꯤ",
+            "progressive": "ꯄꯤꯔꯤ",
+            "future": "ꯄꯤꯒꯅꯤ",
+            "prohibition": "ꯄꯤꯒꯅꯨ",
+            "negative_past": "ꯄꯤꯈꯤꯗꯕ꯭ꯔꯥ",
+            "negative_perfect": "ꯄꯤꯗ꯭ꯔꯤꯕ꯭ꯔꯥ",
+            "polite": "ꯄꯤꯕꯤꯌꯨ",
+        },
+    ),
+    "see": (
+        "ꯎ",
+        {
+            "past": "ꯎꯈꯤ",
+            "progressive": "ꯎꯔꯤ",
+            "future": "ꯎꯒꯅꯤ",
+            "negative_past": "ꯎꯈꯤꯗꯕ꯭ꯔꯥ",
+            "negative_perfect": "ꯎꯗ꯭ꯔꯤꯕ꯭ꯔꯥ",
+        },
+    ),
+    "speak": (
+        "ꯉꯥꯡ",
+        {
+            "past": "ꯉꯥꯡꯈꯤ",
+            "progressive": "ꯉꯥꯡꯂꯤ",
+            "future": "ꯉꯥꯡꯒꯅꯤ",
+            "prohibition": "ꯉꯥꯡꯒꯅꯨ",
+            "negative_past": "ꯉꯥꯡꯈꯤꯗꯕ꯭ꯔꯥ",
+            "negative_perfect": "ꯉꯥꯡꯗ꯭ꯔꯤꯕ꯭ꯔꯥ",
+            "polite": "ꯉꯥꯡꯕꯤꯌꯨ",
+        },
+    ),
+    "do": (
+        "ꯇꯧ",
+        {
+            "past": "ꯇꯧꯈꯤ",
+            "progressive": "ꯇꯧꯔꯤ",
+            "future": "ꯇꯧꯒꯅꯤ",
+            "prohibition": "ꯇꯧꯒꯅꯨ",
+            "negative_past": "ꯇꯧꯈꯤꯗꯕ꯭ꯔꯥ",
+            "negative_perfect": "ꯇꯧꯗ꯭ꯔꯤꯕ꯭ꯔꯥ",
+            "polite": "ꯇꯧꯕꯤꯌꯨ",
+        },
+    ),
+    "sit": (
+        "ꯐꯝ",
+        {
+            "past": "ꯐꯝꯈꯤ",
+            "progressive": "ꯐꯝꯂꯤ",
+            "future": "ꯐꯝꯒꯅꯤ",
+            "prohibition": "ꯐꯝꯒꯅꯨ",
+            "polite": "ꯐꯝꯕꯤꯌꯨ",
+        },
+    ),
+    "buy": (
+        "ꯂꯩ",
+        {
+            "past": "ꯂꯩꯈꯤ",
+            "progressive": "ꯂꯩꯔꯤ",
+            "future": "ꯂꯩꯒꯅꯤ",
+            "prohibition": "ꯂꯩꯒꯅꯨ",
+            "negative_past": "ꯂꯩꯈꯤꯗꯕ꯭ꯔꯥ",
+            "negative_perfect": "ꯂꯩꯗ꯭ꯔꯤꯕ꯭ꯔꯥ",
+        },
+    ),
+    "open": (
+        "ꯍꯥꯡ",
+        {
+            "past": "ꯍꯥꯡꯈꯤ",
+            "progressive": "ꯍꯥꯡꯂꯤ",
+            "future": "ꯍꯥꯡꯒꯅꯤ",
+            "prohibition": "ꯍꯥꯡꯒꯅꯨ",
+            "polite": "ꯍꯥꯡꯕꯤꯌꯨ",
+        },
+    ),
+    "close": (
+        "ꯊꯤꯡ",
+        {
+            "past": "ꯊꯤꯡꯈꯤ",
+            "progressive": "ꯊꯤꯡꯂꯤ",
+            "future": "ꯊꯤꯡꯒꯅꯤ",
+            "prohibition": "ꯊꯤꯡꯒꯅꯨ",
+            "polite": "ꯊꯤꯡꯕꯤꯌꯨ",
+        },
+    ),
+    "know": (
+        "ꯈꯪ",
+        {
+            "past": "ꯈꯪꯈꯤ",
+            "progressive": "ꯈꯪꯂꯤ",
+            "future": "ꯈꯪꯒꯅꯤ",
+            "negative_past": "ꯈꯪꯈꯤꯗꯕ꯭ꯔꯥ",
+            "negative_perfect": "ꯈꯪꯗ꯭ꯔꯤꯕ꯭ꯔꯥ",
+        },
+    ),
+    "work": (
+        "ꯁꯨ",
+        {
+            "past": "ꯁꯨꯈꯤ",
+            "progressive": "ꯁꯨꯔꯤ",
+            "future": "ꯁꯨꯒꯅꯤ",
+            "prohibition": "ꯁꯨꯒꯅꯨ",
+        },
+    ),
+    "ask": (
+        "ꯍꯪ",
+        {
+            "past": "ꯍꯪꯈꯤ",
+            "progressive": "ꯍꯪꯂꯤ",
+            "future": "ꯍꯪꯒꯅꯤ",
+            "prohibition": "ꯍꯪꯒꯅꯨ",
+            "polite": "ꯍꯪꯕꯤꯌꯨ",
+        },
+    ),
+    "take": (
+        "ꯂꯧ",
+        {
+            "past": "ꯂꯧꯈꯤ",
+            "progressive": "ꯂꯧꯔꯤ",
+            "future": "ꯂꯧꯒꯅꯤ",
+            "prohibition": "ꯂꯧꯒꯅꯨ",
+            "polite": "ꯂꯧꯕꯤꯌꯨ",
+        },
+    ),
 }
 LEX = {
     "yesterday": "ꯉꯔꯥꯡ",
@@ -170,22 +331,115 @@ LEX = {
     "under": "ꯃꯈꯥꯗꯥ",
     "bucket": "ꯕꯥꯜꯇꯤꯟ",
 }
-# Distinct meanings grounded in supplied examples (rice and relatives).
+# Distinct meanings grounded in supplied examples (rice, relatives, bank).
 SENSES = [
     (
         "rice",
         "cooked",
         "ꯆꯥꯛ",
-        "eat eaten eats eating ate cook cooked cooking",
+        "eat eaten eats eating ate cook cooked cooking meal dinner lunch breakfast dish warm",
         "Mother is cooking rice.",
     ),
-    ("rice", "grain", "ꯆꯦꯡ", "grain bought buy buying", "I bought rice and fish."),
+    (
+        "rice",
+        "grain",
+        "ꯆꯦꯡ",
+        "grain bought buy buying sell sold kilo kilos bag shop market",
+        "I bought rice and fish.",
+    ),
+    (
+        "bank",
+        "riverbank",
+        "ꯇꯣꯔꯕꯥꯟ",
+        "river water boat shore mud flood fish bridge stream",
+        "The boat reached the river bank.",
+    ),
+    (
+        "bank",
+        "financial",
+        "ꯕꯦꯡꯛ",
+        "money loan account deposit cash salary withdraw branch cheque",
+        "She deposited money at the bank.",
+    ),
     ("mother", "first-person", "ꯏꯃꯥ", "my", "my mother"),
     ("mother", "second-person", "ꯅꯃꯥ", "your", "your mother"),
     ("mother", "third-person", "ꯃꯃꯥ", "his her", "his mother"),
+    ("father", "first-person", "ꯏꯄꯥ", "my", "my father"),
+    ("father", "second-person", "ꯅꯄꯥ", "your", "your father"),
+    ("father", "third-person", "ꯃꯄꯥ", "his her", "his father"),
+    (
+        "light",
+        "weight",
+        "ꯌꯥꯡꯕ",
+        "bag box heavy carry lift weight feather",
+        "The bag is very light.",
+    ),
+    (
+        "light",
+        "illumination",
+        "ꯃꯉꯥꯜ",
+        "lamp sun room dark switch bright green flashed",
+        "The room has bright light.",
+    ),
+    ("brother", "elder", "ꯇꯥꯃꯣ", "elder older big", "my elder brother"),
+    ("brother", "younger", "ꯏꯅꯥꯎ", "younger little small", "my younger brother"),
+    ("sister", "elder", "ꯏꯆꯦ", "elder older big", "my elder sister"),
+    ("sister", "younger", "ꯏꯆꯜ", "younger little small", "my younger sister"),
+    (
+        "match",
+        "game",
+        "ꯃꯦꯆ",
+        "football cricket game team play score won lost",
+        "We won the football match.",
+    ),
+    (
+        "match",
+        "fire",
+        "ꯃꯩꯈꯦꯠ",
+        "fire candle stove burn stick struck",
+        "Strike a match for the candle.",
+    ),
+    (
+        "spring",
+        "season",
+        "ꯌꯦꯅꯤꯡꯊꯥ",
+        "season flowers winter summer autumn month bloom",
+        "Flowers bloom in spring.",
+    ),
+    (
+        "spring",
+        "water",
+        "ꯏꯔꯥꯛ",
+        "water river mountain drink hill stream",
+        "Cold water flows from the spring.",
+    ),
+    (
+        "bark",
+        "dog",
+        "ꯈꯣꯡ",
+        "dog dogs puppy loud night heard",
+        "The dog began to bark.",
+    ),
+    (
+        "bark",
+        "tree",
+        "ꯎꯀꯨ",
+        "tree trunk wood branch peel rough",
+        "The tree has rough bark.",
+    ),
 ]
 NEG = re.compile(r"\b(?:never|not|cannot|without|no|unless|neither|nobody)\b|n't\b")
 WH = re.compile(r"^(who|whose|whom|where|when|which|what|how|why)\b")
+_RE_PERFECT = re.compile(r"^(have|has)\b")
+_RE_PROHIBITION = re.compile(r"^(?:do not|don't) ")
+_RE_MODAL = re.compile(r"\b(?:cannot|can|might|could|may|must|should|can't)\b")
+_RE_EMBEDDED = re.compile(
+    r"\b(?:asked|wondered|know|tell me)\b.*\b(?:who|why|where|how|whether|if|when|what)\b"
+)
+_RE_CONDITION = re.compile(r"\b(if|unless)\b")
+_RE_PAST = re.compile(r"\b(?:did|went|came|gave|ate|slept|drank)\b")
+_RE_POSSESSION = re.compile(r"\b(?:mine|hers|his|yours|ours|theirs)\b")
+_RE_SOV = re.compile(r"^(?:he|she|i|they|we) (?:ate|bought|wrote|read|saw) ")
 
 
 def cues(en):
@@ -198,26 +452,23 @@ def cues(en):
         yield "negative"
     if q and neg:
         yield "negative_question"
-    if re.match(r"^(have|has)\b", x) and q:
+    if q and _RE_PERFECT.match(x):
         yield "perfect"
-    if re.match(r"^(?:do not|don't) ", x) and not q:
+    if not q and _RE_PROHIBITION.match(x):
         yield "prohibition"
-    if re.search(r"\b(?:cannot|can|might|could|may|must|should|can't)\b", x):
+    if _RE_MODAL.search(x):
         yield "modal"
-    if re.search(
-        r"\b(?:asked|wondered|know|tell me)\b.*\b(?:who|why|where|how|whether|if|when|what)\b",
-        x,
-    ):
+    if _RE_EMBEDDED.search(x):
         yield "embedded"
-    elif re.search(r"\b(if|unless)\b", x):
+    elif _RE_CONDITION.search(x):
         yield "condition"
-    if re.search(r"\b(?:did|went|came|gave|ate|slept|drank)\b", x):
+    if _RE_PAST.search(x):
         yield "past"
     if "because" in x:
         yield "cause"
-    if re.search(r"\b(?:mine|hers|his|yours|ours|theirs)\b", x):
+    if _RE_POSSESSION.search(x):
         yield "possession"
-    if not q and re.match(r"^(?:he|she|i|they|we) (?:ate|bought|wrote|read|saw) ", x):
+    if not q and _RE_SOV.match(x):
         yield "sov"
 
 

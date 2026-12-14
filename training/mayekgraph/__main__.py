@@ -52,6 +52,12 @@ def parser():
             action.add_argument("parent", type=Path)
             action.add_argument("tokenizer", type=Path)
             action.add_argument("--conservative", action="store_true")
+            action.add_argument(
+                "--dpo-beta",
+                type=float,
+                default=0.0,
+                help="Enable DPO preference loss on approved error corrections (e.g. 0.1)",
+            )
         else:
             action.add_argument("--reviews", action="store_true")
     return p
@@ -157,6 +163,8 @@ def run(g, a):
         settings = (
             {"conservative": True, "epochs": 1, "lr": 8e-6} if a.conservative else {}
         )
+        if a.dpo_beta:
+            settings["dpo_beta"] = a.dpo_beta
         result = learning.tune(
             g, a.parent, a.tokenizer, a.output, blocked, count=a.count, **settings
         )

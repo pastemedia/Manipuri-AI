@@ -51,40 +51,56 @@ def parts(span):
             yield span[prefix + len(body) :]
 
 
-def clean_output(tokens):
-    out = "".join(tokens).replace("▁", " ").strip().translate(DIGITS)
-    out = re.sub(r"(?<=[ꯀ-ꯚ])\s*꯭\s*(?=[ꯀ-ꯚ])", "꯭", out)
-    out = re.sub(r"\s+([꯫.,:;?!%)])", r"\1", out)
-    out = re.sub(r"(?<=\d)\s*([:./])\s*(?=\d)", r"\1", out)
-    return unicodedata.normalize("NFC", out)
-
-
-def review(en, out):
-    if not out or not re.search("[ꯀ-ꯚ]", out) or "<unk>" in out:
-        return "missing translation"
-    if NUMBER.findall(en) != NUMBER.findall(out.translate(DIGITS)):
-        return "numbers changed"
-    if re.search(r"([ꯀ-꯭]{3,} ){1}(?:\1){3}", out):
-        return "repetition"
-    if re.search(
-        r"\b(?:not|no|never|without|cannot)\b|n['’]t\b", en, re.IGNORECASE
-    ) and not re.search(r"ꯗꯦ|ꯇꯦ|ꯂꯣꯏ|ꯂꯣꯢ|ꯒꯅꯨ|ꯀꯅꯨ|ꯅꯠ|ꯗꯅ|ꯗꯕ|ꯇꯕ", out):
-        return "check negative meaning"
-    for cue, word in [
+_RE_APUN_CLEAN = re.compile(r"(?<=[ꯀ-ꯚ])\s*꯭\s*(?=[ꯀ-ꯚ])")
+_RE_PUNCT_SPACE = re.compile(r"\s+([꯫.,:;?!%)])")
+_RE_NUM_SEP = re.compile(r"(?<=\d)\s*([:./])\s*(?=\d)")
+_RE_HAS_MAYEK = re.compile(r"[ꯀ-ꯚ]")
+_RE_REP = re.compile(r"([ꯀ-꯭]{3,} ){1}(?:\1){3}")
+_RE_EN_NEG = re.compile(r"\b(?:not|no|never|without|cannot)\b|n['’]t\b", re.IGNORECASE)
+_RE_MNI_NEG = re.compile(r"ꯗꯦ|ꯇꯦ|ꯂꯣꯏ|ꯂꯣꯢ|ꯒꯅꯨ|ꯀꯅꯨ|ꯅꯠ|ꯗꯅ|ꯗꯕ|ꯇꯕ")
+_RE_HAS_ASCII = re.compile(r"[A-Za-z]")
+_RE_APUN_FINISH = re.compile(r"(?<=[ꯀ-ꯚ])\s*꯭\s*(?=[ꯛ-ꯢ])")
+_REVIEW_CUES = tuple(
+    (re.compile(cue, re.IGNORECASE), word)
+    for cue, word in (
         (r"\bstill dark\b", "ꯃꯝ"),
         (r"\bdrew pictures\b", "ꯌꯦꯛ"),
         (r"\byesterday\b", "ꯉꯔꯥꯡ"),
         (r"\btomorrow\b", "ꯍꯌꯦꯡ"),
-    ]:
-        if re.search(cue, en, re.IGNORECASE) and word not in out:
+    )
+)
+_RE_WET = re.compile(r"\bwet\b", re.IGNORECASE)
+_RE_DRY = re.compile(r"\bdry\b", re.IGNORECASE)
+_RE_WET_MNI = re.compile("ꯁꯣꯠ|ꯆꯣꯠ")
+
+
+def clean_output(tokens):
+    out = "".join(tokens).replace("▁", " ").strip().translate(DIGITS)
+    out = _RE_APUN_CLEAN.sub("꯭", out)
+    out = _RE_PUNCT_SPACE.sub(r"\1", out)
+    out = _RE_NUM_SEP.sub(r"\1", out)
+    return unicodedata.normalize("NFC", out)
+
+
+def review(en, out):
+    if not out or not _RE_HAS_MAYEK.search(out) or "<unk>" in out:
+        return "missing translation"
+    if NUMBER.findall(en) != NUMBER.findall(out.translate(DIGITS)):
+        return "numbers changed"
+    if _RE_REP.search(out):
+        return "repetition"
+    if _RE_EN_NEG.search(en) and not _RE_MNI_NEG.search(out):
+        return "check negative meaning"
+    for cue, word in _REVIEW_CUES:
+        if cue.search(en) and word not in out:
             return "check meaning"
     if (
-        re.search(r"\bwet\b", en, re.IGNORECASE)
-        and re.search(r"\bdry\b", en, re.IGNORECASE)
-        and not ("ꯀꯪ" in out and re.search("ꯁꯣꯠ|ꯆꯣꯠ", out))
+        _RE_WET.search(en)
+        and _RE_DRY.search(en)
+        and not ("ꯀꯪ" in out and _RE_WET_MNI.search(out))
     ):
         return "check contrast"
-    if re.search(r"[A-Za-z]", out):
+    if _RE_HAS_ASCII.search(out):
         return "check script"
     return ""
 
@@ -288,8 +304,18 @@ class Reader:
         self.norm = MosesPunctNormalizer(lang="en")
 
     def encode(self, en):
+        cache = getattr(self, "_encode_cache", None)
+        if cache is None:
+            cache = self._encode_cache = {}
+        cached = cache.get(en)
+        if cached is not None:
+            return list(cached)
         text = self.tok.tokenize(self.norm.normalize(en), escape=False, return_str=True)
-        return ["eng_Latn", "mni_Mtei"] + self.spm.encode(text, out_type=str)
+        tokens = ("eng_Latn", "mni_Mtei", *self.spm.encode(text, out_type=str))
+        if len(cache) >= 2048:
+            cache.clear()
+        cache[en] = tokens
+        return list(tokens)
 
     def translate(self, sentences):
 
@@ -414,7 +440,7 @@ def form(s):
 
 def finish_script(text):
     """Join a separated apun iyek to the preceding consonant and final letter."""
-    return re.sub(r"(?<=[ꯀ-ꯚ])\s*꯭\s*(?=[ꯛ-ꯢ])", "꯭", text)
+    return _RE_APUN_FINISH.sub("꯭", text)
 
 
 class Context:

@@ -67,6 +67,11 @@ CLOCK = re.compile(
     + r")(?: in the morning)?[.!]?"
 )
 DIGITS = str.maketrans("0123456789", "꯰꯱꯲꯳꯴꯵꯶꯷꯸꯹")
+_RE_RUPEE_AMOUNT = re.compile(r"ꯂꯨꯄꯥ\s+([^,꯫.?!()]+)")
+_RE_EN_RUPEES = re.compile(r"\b[0-9]+\s+rupees?\b")
+_RE_PRICE_PAIR = re.compile(r"ꯂꯨꯄꯥ\s+([ꯀ-꯭ ]+?)\s+\(?\s*([0-9]+)\b")
+_RE_PRICE_RULE = re.compile(r"(the total|one bunch) is ([a-z ]+|[0-9]+) rupees[.]?")
+_NUMBER_WORD_SET = frozenset(NUMBER_WORDS.values())
 
 
 def inspect(source, text):
@@ -84,7 +89,7 @@ def inspect(source, text):
             return "verify weekday"
     expected = AMOUNT.findall(s)
     if expected:
-        amounts = re.findall(r"ꯂꯨꯄꯥ\s+([^,꯫.?!()]+)", text)
+        amounts = _RE_RUPEE_AMOUNT.findall(text)
         if len(expected) != len(amounts):
             return "verify rupee amount"
         for name, amount in zip(expected, amounts):
@@ -92,11 +97,11 @@ def inspect(source, text):
                 re.escape(EXPECTED[name]) + r"(?:ꯅꯤ)?(?=\s|$)", amount.strip()
             ):
                 return "verify rupee amount"
-    if re.search(r"\b[0-9]+\s+rupees?\b", s):
+    if _RE_EN_RUPEES.search(s):
         # A price can appear twice in the target, as a word followed by digits.
         # Check that the word agrees with the number even if digit order is intact.
-        for word, value in re.findall(r"ꯂꯨꯄꯥ\s+([ꯀ-꯭ ]+?)\s+\(?\s*([0-9]+)\b", text):
-            if word.strip() in NUMBER_WORDS.values() and int(value) not in NUMBER_WORDS:
+        for word, value in _RE_PRICE_PAIR.findall(text):
+            if word.strip() in _NUMBER_WORD_SET and int(value) not in NUMBER_WORDS:
                 return "verify price words against digits"
             if int(value) in NUMBER_WORDS and word.strip() != NUMBER_WORDS[int(value)]:
                 return "verify price words against digits"
@@ -131,7 +136,7 @@ def structured_retry(source):
             if direction == "to":
                 return stem + " ꯇꯥꯕꯥ ꯃꯤꯅꯤꯠ " + EXPECTED[n] + " ꯋꯥꯠꯂꯤ"
             return stem + " ꯇꯥꯗꯨꯅꯥ ꯃꯤꯅꯤꯠ " + EXPECTED[n]
-    price = re.fullmatch(r"(the total|one bunch) is ([a-z ]+|[0-9]+) rupees[.]?", s)
+    price = _RE_PRICE_RULE.fullmatch(s)
     if price and (price[2].isdigit() or price[2] in EXPECTED):
         amount = "ꯂꯨꯄꯥ " + EXPECTED.get(price[2], price[2])
         if price[1] == "one bunch":

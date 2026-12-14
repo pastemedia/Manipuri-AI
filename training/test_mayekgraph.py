@@ -143,10 +143,11 @@ class GrammarTest(Fixture):
 
     def test_prohibition(self):
         for mark in "꯫!.":
-            self.assertEqual(
-                self.choose("Do not go home.", "ꯌꯨꯝꯗꯥ ꯆꯠꯇꯕꯥ" + mark)[0][0],
-                "ꯌꯨꯝꯗꯥ ꯆꯠꯀꯅꯨ" + mark,
-            )
+            for bad in ("ꯆꯠꯇꯕꯥ", "ꯆꯠꯂꯣꯏ"):
+                self.assertEqual(
+                    self.choose("Do not go home.", "ꯌꯨꯝꯗꯥ " + bad + mark)[0][0],
+                    "ꯌꯨꯝꯗꯥ ꯆꯠꯀꯅꯨ" + mark,
+                )
         self.assertEqual(
             self.choose("Do not go home.", "ꯃꯈꯣꯏ ꯂꯦꯞꯄꯥ꯫")[0][0], "ꯃꯈꯣꯏ ꯂꯦꯞꯄꯥ꯫"
         )
@@ -214,6 +215,38 @@ class GrammarTest(Fixture):
         )
         self.assertEqual(
             self.choose("He kicked the bucket.", death, literal)[0][0], death
+        )
+
+    def test_cross_sentence_discourse_senses(self):
+        grain, dish = "ꯆꯦꯡ ꯑꯗꯨ ꯌꯥꯝꯅ ꯂꯨꯏ꯫", "ꯆꯥꯛ ꯑꯗꯨ ꯌꯥꯝꯅ ꯂꯨꯏ꯫"
+        s1 = Session(self.g, "auto")
+        s1.choose("She cooked dinner for the guests.", ("ꯃꯍꯥꯛꯅ ꯆꯥꯛ ꯊꯣꯡꯈꯤ꯫", ""), [("ꯃꯍꯥꯛꯅ ꯆꯥꯛ ꯊꯣꯡꯈꯤ꯫", "")])
+        self.assertEqual(
+            s1.choose("The rice was warm.", (grain, ""), [(grain, ""), (dish, "")])[0][0],
+            dish,
+        )
+        s2 = Session(self.g, "auto")
+        s2.choose("She bought five kilos at the shop.", ("ꯃꯍꯥꯛꯅ ꯀꯤꯂꯣ ꯵ ꯂꯩꯈꯤ꯫", ""), [("ꯃꯍꯥꯛꯅ ꯀꯤꯂꯣ ꯵ ꯂꯩꯈꯤ꯫", "")])
+        self.assertEqual(
+            s2.choose("The rice was heavy.", (dish, ""), [(dish, ""), (grain, "")])[0][0],
+            grain,
+        )
+        river_bank, fin_bank = "ꯇꯣꯔꯕꯥꯟ ꯑꯗꯨ ꯂꯣꯏꯔꯦ꯫", "ꯕꯦꯡꯛ ꯑꯗꯨ ꯂꯣꯏꯔꯦ꯫"
+        s3 = Session(self.g, "auto")
+        s3.choose("He walked down to the river.", ("ꯃꯍꯥꯛ ꯇꯨꯔꯦꯜꯗ ꯆꯠꯈꯤ꯫", ""), [("ꯃꯍꯥꯛ ꯇꯨꯔꯦꯜꯗ ꯆꯠꯈꯤ꯫", "")])
+        self.assertEqual(
+            s3.choose("The bank was muddy.", (fin_bank, ""), [(fin_bank, ""), (river_bank, "")])[0][0],
+            river_bank,
+        )
+        s4 = Session(self.g, "auto")
+        s4.choose("She went to deposit money.", ("ꯃꯍꯥꯛ ꯁꯦꯜ ꯊꯝꯅꯕ ꯆꯠꯈꯤ꯫", ""), [("ꯃꯍꯥꯛ ꯁꯦꯜ ꯊꯝꯅꯕ ꯆꯠꯈꯤ꯫", "")])
+        self.assertEqual(
+            s4.choose("The bank was closed.", (river_bank, ""), [(river_bank, ""), (fin_bank, "")])[0][0],
+            fin_bank,
+        )
+        self.assertEqual(
+            self.choose("My father came.", "ꯃꯄꯥ ꯂꯥꯛꯈꯤ꯫", "ꯏꯄꯥ ꯂꯥꯛꯈꯤ꯫")[0][0],
+            "ꯏꯄꯥ ꯂꯥꯛꯈꯤ꯫",
         )
 
     def test_context_budget_and_fallback(self):
@@ -331,3 +364,58 @@ class FeedbackTest(Fixture):
         for collect in (training_rows, export_reviews):
             rows = list(collect(self.g, {fingerprint("He went home.")}))
             self.assertEqual([r["en"] for r in rows], ["They read books."])
+
+    def test_dpo_objective_prefers_chosen_over_rejected(self):
+        import torch
+        from mayekgraph.learning import dpo_objective
+
+        class DummyModel:
+            def __init__(self, bias):
+                self.bias = bias
+
+            def logits(self, cache, cut):
+                _, _, h, y = cache
+                out = torch.zeros(y.size(0), y.size(1), 6)
+                out[..., 2] = self.bias
+                out[..., 3] = -self.bias
+                return out
+
+        mem = torch.zeros(2, 4)
+        h = torch.zeros(2, 4)
+        yc = torch.tensor([2, 2])
+        yr = torch.tensor([3, 3])
+        batch = [(mem, h, yc, -1.0, h, yr, -1.0)]
+        loss_good = dpo_objective(DummyModel(2.0), batch, 17, beta=0.5).item()
+        loss_bad = dpo_objective(DummyModel(-2.0), batch, 17, beta=0.5).item()
+        self.assertLess(loss_good, loss_bad)
+
+    def test_expanded_verbs_and_context_window(self):
+        from practice import contextual_decode
+
+        self.assertEqual(generate(self.g, "read", "prohibition"), ["ꯄꯥꯒꯅꯨ"])
+        self.assertEqual(generate(self.g, "open", "polite"), ["ꯍꯥꯡꯕꯤꯌꯨ"])
+        self.assertEqual(
+            self.choose("Do not open the door.", "ꯊꯣꯡ ꯑꯗꯨ ꯍꯥꯡꯂꯣꯏ꯫")[0][0],
+            "ꯊꯣꯡ ꯑꯗꯨ ꯍꯥꯡꯒꯅꯨ꯫",
+        )
+        self.assertEqual(
+            self.choose("The bag is very light.", "ꯈꯥꯎ ꯑꯗꯨ ꯃꯉꯥꯜ ꯑꯣꯏ꯫", "ꯈꯥꯎ ꯑꯗꯨ ꯌꯥꯡꯕ ꯑꯣꯏ꯫")[0][0],
+            "ꯈꯥꯎ ꯑꯗꯨ ꯌꯥꯡꯕ ꯑꯣꯏ꯫",
+        )
+
+        class FakeEngine:
+            def encode(self, text):
+                return text.split()
+
+            def translate(self, items):
+                yield "ꯃꯍꯥꯛꯅ ꯆꯥꯛ ꯊꯣꯡꯈꯤ꯫ ꯆꯥꯛ ꯑꯗꯨ ꯑꯁꯥꯕ ꯑꯣꯏꯈꯤ꯫", ""
+
+        cand, note = contextual_decode(
+            FakeEngine(),
+            ["She cooked dinner."],
+            "The rice was warm.",
+            "ꯆꯦꯡ ꯑꯗꯨ ꯑꯁꯥꯕ ꯑꯣꯏꯈꯤ꯫",
+            "word sense",
+        )
+        self.assertEqual(cand, "ꯆꯥꯛ ꯑꯗꯨ ꯑꯁꯥꯕ ꯑꯣꯏꯈꯤ꯫")
+        self.assertEqual(note, "context window")

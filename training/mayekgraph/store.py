@@ -128,6 +128,7 @@ class Graph:
 
     def close(self):
         self.lookup.cache_clear()
+        self.lookup = self._lookup
         self.db.close()
 
     def __enter__(self):

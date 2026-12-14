@@ -64,10 +64,14 @@ def verse_lines(text):
         yield from parts(line)
 
 
+_RE_POLISH_JOIN = re.compile(r"(?<=[ꯀ-ꯢ])\s*꯭\s*(?=[ꯀ-ꯢ])")
+_RE_POLISH_STRIP = re.compile(r"(?<=[ꯛ-ꯢ])꯭(?=[ꯀ-ꯚ])")
+
+
 def polish(source, text, style):
     # Limit typography changes to neural output and leave user corrections untouched.
-    text = re.sub(r"(?<=[ꯀ-ꯢ])\s*꯭\s*(?=[ꯀ-ꯢ])", "꯭", text)
-    text = re.sub(r"(?<=[ꯛ-ꯢ])꯭(?=[ꯀ-ꯚ])", "", text)
+    text = _RE_POLISH_JOIN.sub("꯭", text)
+    text = _RE_POLISH_STRIP.sub("", text)
     if source.count("“") == source.count("”") == 1 and text.count('"') == 2:
         left, inner, right = text.split('"')
         text = left + "“" + inner.strip() + "”" + right
@@ -92,18 +96,27 @@ DAYS = {
 PLACES = {"imphal": "ꯏ[ꯝꯟ]ꯐ[ꯣꯥ]?ꯜ", "thoubal": "ꯊꯧꯕꯥ?ꯜ", "manipur": "ꯃꯅꯤꯄꯨꯔ(?!ꯤ)"}
 
 
+_RE_DAYS = {k: re.compile(r"(?<![ꯀ-꯭])" + p) for k, p in DAYS.items()}
+_RE_PLACES = {k: re.compile(r"(?<![ꯀ-꯭])" + p) for k, p in PLACES.items()}
+_RE_WORDS = re.compile(r"[a-z]+")
+_RE_PARENTS = re.compile(r"\b(father|mother)\b")
+_RE_PARENT_MNI = {
+    "father": re.compile(r"(?<![ꯀ-꯭])[ꯏꯃꯑ]ꯄꯥ"),
+    "mother": re.compile(r"(?<![ꯀ-꯭])[ꯏꯃꯑ]ꯃꯥ"),
+}
+_RE_NEG_YET = re.compile(r"\b(?:not yet|(?:has|have|had) not)\b", re.IGNORECASE)
+_RE_DRI = re.compile(r"(?:ꯗ|ꯇ)꯭ꯔꯤ")
+_RE_WILL_NOT = re.compile(r"\bwill not\b", re.IGNORECASE)
+
+
 def facts(en, out):
-    words = set(re.findall("[a-z]+", en.lower()))
+    words = set(_RE_WORDS.findall(en.lower()))
     warning = ""
-    for terms in (DAYS, PLACES):
+    for terms in (_RE_DAYS, _RE_PLACES):
         expected = words.intersection(terms)
         if not expected:
             continue
-        found = {
-            key
-            for key, pattern in terms.items()
-            if re.search(r"(?<![ꯀ-꯭])" + pattern, out)
-        }
+        found = {key for key, pattern in terms.items() if pattern.search(out)}
         if expected - found:
             if found - expected:
                 return "place or weekday changed"
@@ -135,12 +148,12 @@ def inspect(en, out, issue, style):
             return issue
     # Distinguish unambiguous parent swaps from possible paraphrases. If
     # both roles occur the comparison cannot resolve their individual actions.
-    parents = set(re.findall(r"\b(father|mother)\b", en.lower()))
+    parents = set(_RE_PARENTS.findall(en.lower()))
     if len(parents) == 1:
-        terms = {"father": "[ꯏꯃꯑ]ꯄꯥ", "mother": "[ꯏꯃꯑ]ꯃꯥ"}
         expected = parents.pop()
-        if not re.search(r"(?<![ꯀ-꯭])" + terms.pop(expected), out):
-            if re.search(r"(?<![ꯀ-꯭])" + next(iter(terms.values())), out):
+        other = "mother" if expected == "father" else "father"
+        if not _RE_PARENT_MNI[expected].search(out):
+            if _RE_PARENT_MNI[other].search(out):
                 return "parent changed"
             if not issue:
                 issue = "verify family relationship"
@@ -150,13 +163,13 @@ def inspect(en, out, issue, style):
     # A negative incompletive can be expressed by -dri / -tri.
     if (
         issue == "check negative meaning"
-        and re.search(r"\b(?:not yet|(?:has|have|had) not)\b", en, re.IGNORECASE)
-        and re.search("(?:ꯗ|ꯇ)꯭ꯔꯤ", out)
+        and _RE_NEG_YET.search(en)
+        and _RE_DRI.search(out)
     ):
         issue = ""
     if (
         issue == "check negative meaning"
-        and re.search(r"\bwill not\b", en, re.IGNORECASE)
+        and _RE_WILL_NOT.search(en)
         and "ꯔꯣꯏ" in out
     ):
         issue = ""

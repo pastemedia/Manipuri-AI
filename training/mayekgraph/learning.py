@@ -293,6 +293,71 @@ def training_rows(
                 used += 1
 
 
+def _seq_logprob(model, mem, h, y, lengths, cut):
+    import torch
+
+    valid = y.ne(1)
+    m = torch.arange(mem.size(1))[None, :] < lengths[:, None]
+    logits = model.logits((mem, m[:, None, None, :], h, y), cut)
+    lp = logits.log_softmax(-1).gather(-1, y.unsqueeze(-1)).squeeze(-1)
+    return (lp * valid).sum(1) / valid.sum(1).clamp_min(1)
+
+
+def preference_batches(model, pairs, cut):
+    """Cache frozen activations and reference mean log-probs for (chosen, rejected) pairs."""
+    import torch
+
+    result = []
+    with torch.no_grad():
+        for start in range(0, len(pairs), 8):
+            chunk = pairs[start : start + 8]
+            src = [s for s, _, _ in chunk]
+            chosen = [c for _, c, _ in chunk]
+            rejected = [r for _, _, r in chunk]
+            xs_c, ys_c = model.ids(src, chosen)
+            xs_r, ys_r = model.ids(src, rejected)
+            cache_c = model.frozen(xs_c, ys_c, cut)
+            cache_r = model.frozen(xs_r, ys_r, cut)
+            lens = torch.tensor([len(s) + 1 for s in src])
+            ref_c = _seq_logprob(model, cache_c[0], cache_c[2], cache_c[3], lens, cut)
+            ref_r = _seq_logprob(model, cache_r[0], cache_r[2], cache_r[3], lens, cut)
+            for j, (s, c, r) in enumerate(chunk):
+                sl = len(s) + 1
+                nc, nr = len(c) + 1, len(r) + 1
+                result.append(
+                    (
+                        cache_c[0][j, :sl].clone(),
+                        cache_c[2][j, :nc].clone(),
+                        cache_c[3][j, :nc].clone(),
+                        ref_c[j].item(),
+                        cache_r[2][j, :nr].clone(),
+                        cache_r[3][j, :nr].clone(),
+                        ref_r[j].item(),
+                    )
+                )
+    return result
+
+
+def dpo_objective(model, pref_batch, cut, beta=0.1):
+    """Length-normalized Direct Preference Optimization loss on approved (chosen, rejected) pairs."""
+    import torch
+    from torch.nn import functional as F
+
+    pad = torch.nn.utils.rnn.pad_sequence
+    mem = pad([r[0] for r in pref_batch], batch_first=True, padding_value=0)
+    lens = torch.tensor([r[0].size(0) for r in pref_batch])
+    hc = pad([r[1] for r in pref_batch], batch_first=True, padding_value=0)
+    yc = pad([r[2] for r in pref_batch], batch_first=True, padding_value=1)
+    ref_c = torch.tensor([r[3] for r in pref_batch], dtype=hc.dtype)
+    hr = pad([r[4] for r in pref_batch], batch_first=True, padding_value=0)
+    yr = pad([r[5] for r in pref_batch], batch_first=True, padding_value=1)
+    ref_r = torch.tensor([r[6] for r in pref_batch], dtype=hr.dtype)
+    pi_c = _seq_logprob(model, mem, hc, yc, lens, cut)
+    pi_r = _seq_logprob(model, mem, hr, yr, lens, cut)
+    margin = (pi_c - ref_c) - (pi_r - ref_r)
+    return F.softplus(-beta * margin).mean()
+
+
 def tune(
     graph,
     parent,
@@ -306,6 +371,7 @@ def tune(
     conservative=False,
     verify_pairs=False,
     extra=(),
+    dpo_beta=0.0,
 ):
     """Explicit CPU experiment. Never install or overwrite an existing checkpoint."""
     import shutil
@@ -320,6 +386,8 @@ def tune(
 
     if not 1 <= epochs <= 8 or not 1 <= count <= 1000 or not 0 < lr <= 0.0001:
         raise ValueError("Training budget out of range")
+    if not 0.0 <= dpo_beta <= 2.0:
+        raise ValueError("DPO beta out of range")
     cut, kl, replay_factor = (17, 1.0, 2) if conservative else (15, 0.2, 1)
     rows = list(
         training_rows(
@@ -381,6 +449,38 @@ def tune(
             raise ValueError("Missing replay after tokenization")
         with torch.no_grad():
             cache = batches(model, tokens, cut)
+        pref_cache = []
+        if dpo_beta > 0:
+            pref_rows = [
+                r
+                for r in export_reviews(graph, blocked)
+                if r.get("kind") == "preference" and r.get("rejected")
+            ]
+            if pref_rows:
+                chosen_toks, _ = encode_pairs(
+                    model,
+                    tokenizer,
+                    [
+                        ("practice", r["en"][0].upper() + r["en"][1:], r["chosen"].translate(DIGITS))
+                        for r in pref_rows
+                    ],
+                )
+                rejected_toks, _ = encode_pairs(
+                    model,
+                    tokenizer,
+                    [
+                        ("practice", r["en"][0].upper() + r["en"][1:], r["rejected"].translate(DIGITS))
+                        for r in pref_rows
+                    ],
+                )
+                by_src = {tuple(x): y for _, x, y in rejected_toks}
+                pref_pairs = [
+                    (x, y, by_src[tuple(x)])
+                    for _, x, y in chosen_toks
+                    if tuple(x) in by_src and y != by_src[tuple(x)]
+                ]
+                if pref_pairs:
+                    pref_cache = preference_batches(model, pref_pairs, cut)
         opt = torch.optim.AdamW(
             list(params.values()), lr=lr, betas=(0.9, 0.98), weight_decay=0.01
         )
@@ -395,6 +495,9 @@ def tune(
             for batch in batches16:
                 opt.zero_grad(set_to_none=True)
                 loss = objective(model, batch, cut, kl)
+                if pref_cache:
+                    pref_sample = rng.sample(pref_cache, min(4, len(pref_cache)))
+                    loss = loss + 0.5 * dpo_objective(model, pref_sample, cut, dpo_beta)
                 loss.backward()
                 torch.nn.utils.clip_grad_norm_(
                     list(params.values()), 1, error_if_nonfinite=True
@@ -423,6 +526,8 @@ def tune(
             "graph_digest": sha256(graph.path.read_bytes()).hexdigest(),
             "tokenizer": sha256(tokenizer.read_bytes()).hexdigest(),
             "parameters": sum(p.numel() for p in params.values()),
+            "dpo_beta": dpo_beta,
+            "preference_pairs": len(pref_cache),
             "train": idx,
             "steps": len(losses),
             "losses": losses,

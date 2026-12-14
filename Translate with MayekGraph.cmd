@@ -5,7 +5,9 @@ if not exist ".venv\Scripts\python.exe" (
     pause
     exit /b 1
 )
-".venv\Scripts\python.exe" -B -X utf8 "training\practice.py" --graph ".work\mayekgraph.sqlite" --level auto %*
+set "CTX="
+if exist ".work\context\manifest.json" set "CTX=--context-pack .work\context"
+".venv\Scripts\python.exe" -B -X utf8 "training\practice.py" --graph ".work\mayekgraph.sqlite" %CTX% --level auto %*
 set "result=%errorlevel%"
 pause
 exit /b %result%

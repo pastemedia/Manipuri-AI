@@ -28,16 +28,32 @@ QUESTION = re.compile(
 )
 
 
+_RE_WHERE_R = re.compile(r"^where r (?:u|you)\b")
+_RE_WHERE_ARE_U = re.compile(r"^where are u\b")
+_RE_WH_IS = re.compile(
+    r"^(what|where)'s (?=(?:the|my|your|our|his|her|their|this|that|it) )"
+)
+_RE_TRAIL_Q = re.compile(r"[?]+$")
+_RE_Q_WHERE = re.compile(
+    r"where (am|is|are) (you all|\w+)(?: (going|from))?(?: (right now|now|today))?"
+)
+_RE_Q_LIVE = re.compile(r"where (do|does) (you all|\w+) live")
+_RE_Q_ITEM = re.compile(
+    r"where is (?:(my|your|his|her|our|their|the) )?(\w+)(?: (right now|now))?"
+)
+_RE_Q_NAME = re.compile(r"what is (my|your|his|her) name")
+_RE_WILL = re.compile(r"will (not )?(go|come)(?: (tomorrow|today))?")
+
+
 def phrase_key(en):
     text = clean(en).lower().replace("’", "'")
     text = CONTRACTION.sub(lambda m: CONTRACTIONS[m[0]], text)
-    text = re.sub(r"^where r (?:u|you)\b", "where are you", text)
-    text = re.sub(r"^where are u\b", "where are you", text)
+    text = _RE_WHERE_R.sub("where are you", text)
+    text = _RE_WHERE_ARE_U.sub("where are you", text)
     # "What's happened" can mean "what has happened". Expand only known contexts.
-    text = re.sub(r"^(what|where)'s (?=(?:the|my|your|our|his|her|their|this|that|it) )",
-                  r"\1 is ", text)
+    text = _RE_WH_IS.sub(r"\1 is ", text)
     if QUESTION.match(text):
-        text = re.sub(r"[?]+$", "", text).rstrip()
+        text = _RE_TRAIL_Q.sub("", text).rstrip()
     if text.endswith(".") and not text.endswith(".."):
         text = text[:-1].rstrip()
     return text
@@ -101,7 +117,7 @@ def words(*parts):
 
 def question(key):
     """Require a complete parse, including any modifier or destination."""
-    m = re.fullmatch(r"where (am|is|are) (you all|\w+)(?: (going|from))?(?: (right now|now|today))?", key)
+    m = _RE_Q_WHERE.fullmatch(key)
     if m and m[2] in PEOPLE:
         person, _, auxiliary = PEOPLE[m[2]]
         if m[1] != auxiliary or (m[3] == "from" and m[4]):
@@ -110,15 +126,15 @@ def question(key):
                    "from": "ꯀꯗꯥꯏꯗꯒꯤꯅꯣ?"}
         return words(person, TIME.get(m[4]), endings[m[3]])
 
-    m = re.fullmatch(r"where (do|does) (you all|\w+) live", key)
+    m = _RE_Q_LIVE.fullmatch(key)
     if m and m[2] in PEOPLE and (m[1] == "does") == (PEOPLE[m[2]][2] == "is"):
         return words(PEOPLE[m[2]][1], "ꯌꯨꯝ ꯀꯗꯥꯏꯗꯅꯣ?")
 
-    m = re.fullmatch(r"where is (?:(my|your|his|her|our|their|the) )?(\w+)(?: (right now|now))?", key)
+    m = _RE_Q_ITEM.fullmatch(key)
     if m and m[2] in NOUNS and not (m[2] == "it" and m[1]):
         return words(POSSESSIVE.get(m[1]), NOUNS[m[2]], TIME.get(m[3]), "ꯀꯗꯥꯏꯗ ꯂꯩꯕꯒꯦ?")
 
-    m = re.fullmatch(r"what is (my|your|his|her) name", key)
+    m = _RE_Q_NAME.fullmatch(key)
     if m:
         return words(POSSESSIVE[m[1]], "ꯃꯤꯡ ꯀꯔꯤ ꯀꯧꯏ?")
     return None
@@ -151,7 +167,7 @@ def statement(key):
             place = content[len(prefix):].removeprefix("the ")
             if place in PLACES:
                 return words(person, PLACES[place][1], predicate)
-    m = re.fullmatch(r"will (not )?(go|come)(?: (tomorrow|today))?", content)
+    m = _RE_WILL.fullmatch(content)
     if m:
         verbs = {"go": ("ꯆꯠꯀꯅꯤ꯫", "ꯆꯠꯂꯣꯏ꯫"), "come": ("ꯂꯥꯛꯀꯅꯤ꯫", "ꯂꯥꯛꯂꯣꯏ꯫")}
         return words(person, TIME.get(m[3]), verbs[m[2]][bool(m[1])])

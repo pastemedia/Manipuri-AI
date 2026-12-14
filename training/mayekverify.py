@@ -21,6 +21,13 @@ def repeated(words):
     return False
 
 
+_RE_WORDS = re.compile(r"[A-Za-z]+(?:['’][A-Za-z]+)*")
+_RE_HAS_MAYEK = re.compile("[ꯀ-ꯚ]")
+_RE_APUN = re.compile(r"(?<![ꯀ-ꯚ])꯭|꯭(?![ꯀ-ꯚ])")
+_RE_BENG = re.compile("[ঀ-৿]")
+_RE_TOKENS = re.compile("[ꯀ-ꯪ꯭]+")
+
+
 def verify(source, draft):
     """Return independent review signals. An empty list does not certify meaning."""
     if not source.strip():
@@ -34,17 +41,17 @@ def verify(source, draft):
         flags.append("check numeric details")
     if source.count("?") != draft.count("?"):
         flags.append("check question punctuation")
-    words = re.findall(r"[A-Za-z]+(?:['’][A-Za-z]+)*", source)
+    words = _RE_WORDS.findall(source)
     if not words:
         return flags
-    if not re.search("[ꯀ-ꯚ]", draft):
+    if not _RE_HAS_MAYEK.search(draft):
         flags.append("missing Mayek text")
         return flags
-    if re.search(r"(?<![ꯀ-ꯚ])꯭|꯭(?![ꯀ-ꯚ])", draft):
+    if _RE_APUN.search(draft):
         flags.append("check Mayek joining mark")
-    if re.search("[ঀ-৿]", draft):
+    if _RE_BENG.search(draft):
         flags.append("check mixed Bengali and Mayek scripts")
-    tokens = re.findall("[ꯀ-ꯪ꯭]+", draft)
+    tokens = _RE_TOKENS.findall(draft)
     if repeated(tokens):
         flags.append("repeated phrase")
     # Meitei suffixes often compress several English words into one.

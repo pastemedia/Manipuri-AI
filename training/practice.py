@@ -116,10 +116,50 @@ def retry(engine, prompt):
     return ""
 
 
+_RE_SENT_MNI = re.compile(r"[^꯫?!]+[꯫?!]")
+_RE_DISCOURSE_CUE = re.compile(
+    r"\b(?:he|she|they|it|him|her|them|his|their|its|the rice|the bank|the light|the match|the spring|the bark)\b",
+    re.IGNORECASE,
+)
+
+
+def contextual_decode(engine, prev_prompts, prompt, draft, note):
+    """Try a multi-sentence decode with preceding context, keeping it only if aligned and clean."""
+    if not prev_prompts or not prompt or len(prompt) > 400:
+        return draft, ""
+    if not (_RE_DISCOURSE_CUE.search(prompt) or "word sense" in note or "ambiguous pronoun" in note):
+        return draft, ""
+    joined = " ".join([*prev_prompts, prompt])
+    if len(engine.encode(joined)) > 145:
+        return draft, ""
+    try:
+        combined, issue = next(engine.translate([joined]))
+    except (RuntimeError, ValueError, OSError, StopIteration):
+        return draft, ""
+    if issue or not combined:
+        return draft, ""
+    parts = [s.strip() for s in _RE_SENT_MNI.findall(combined) if s.strip()]
+    if len(parts) != len(prev_prompts) + 1:
+        return draft, ""
+    cand = parts[-1]
+    if (
+        cand == draft
+        or mayekverify.unusable(cand)
+        or cand.count("?") != prompt.count("?")
+        or reader.review(prompt, cand)
+        or mayekverify.verify(prompt, cand)
+    ):
+        return draft, ""
+    if draft and not (0.5 * len(draft) <= len(cand) <= 2.0 * len(draft) + 16):
+        return draft, ""
+    return cand, "context window"
+
+
 class Practice:
     """Translate with the selected reader and optional document assistance."""
 
     word_engine = None
+    context_window = 0
 
     def __init__(
         self,
@@ -131,12 +171,16 @@ class Practice:
         glossary=None,
         context_pack=None,
         word_update=None,
+        context_window=0,
     ):
         self.context_pack = context_pack
         if mode not in MODES:
             raise ValueError("Unknown practice reader")
+        if context_window not in (0, 1, 2):
+            raise ValueError("Context window must be 0, 1 or 2")
         self.graph, self.level, self.glossary = graph, str(level), glossary
         self.mode = mode
+        self.context_window = context_window
         self.engine = LessonReader(folder, model=mode)
 
         if word_update is not None:
@@ -203,6 +247,7 @@ class Practice:
                 details.append(note)
                 return selected
 
+        history = deque(maxlen=max(1, self.context_window))
         spans = pieces(text, self.engine)
         while group := list(islice(spans, 16)):
             inputs = [p for _, p, _ in group if p]
@@ -213,6 +258,8 @@ class Practice:
                 outputs = iter(self.engine.translate(inputs)) if inputs else iter(())
             for source, prompt, split in group:
                 if not prompt:
+                    if "\n\n" in source:
+                        history.clear()
                     yield source, source, "copy", ""
                     continue
                 draft, issue = next(outputs)
@@ -224,12 +271,26 @@ class Practice:
                     draft = retry(self.engine, prompt)
                     issue = reader.review(prompt, draft)
                     notes.append("check retry")
+                if self.context_window and not split and history:
+                    ctx_draft, ctx_note = contextual_decode(
+                        self.engine,
+                        list(history)[-self.context_window :],
+                        prompt,
+                        draft,
+                        " · ".join(notes),
+                    )
+                    if ctx_note:
+                        draft = ctx_draft
+                        issue = ""
+                        notes.append(ctx_note)
                 if not mayekverify.unusable(draft):
                     draft = format_draft(source, reader.finish_script(draft))
                     notes.append(check(source, draft, issue))
                 else:
                     draft = source
                     notes.append("no complete draft, original shown")
+                if not split:
+                    history.append(prompt)
                 note = " · ".join(filter(None, notes))
                 yield source, draft, method, mayekverify.annotate(source, draft, note)
 
@@ -257,6 +318,13 @@ def main():
         "--word-update",
         type=Path,
         help="Optional vocabulary decoder delta for Fiction with MayekGraph",
+    )
+    parser.add_argument(
+        "--context-window",
+        type=int,
+        choices=(0, 1, 2),
+        default=0,
+        help="Optional preceding sentences passed to the decoder for discourse context (0-2)",
     )
     args = parser.parse_args()
     if args.word_update:
@@ -351,6 +419,7 @@ def main():
             glossary=glossary,
             context_pack=pack,
             word_update=args.word_update if graph else None,
+            context_window=args.context_window,
         )
         counts = reader.translate_file(args.source, dest, doc)
     print("Saved", dest, dict(counts))

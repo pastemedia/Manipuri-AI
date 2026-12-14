@@ -97,7 +97,7 @@ def sense_check(en, f, pack, people, incomplete):
         return re.sub(r"\b" + old + r"\b", new, en, count=1, flags=re.IGNORECASE)
 
     m = re.fullmatch(
-        r"(can |did )?(this |the |a )?(computer|laptop) (run|runs|ran) (?:a|the|this) (program|software|application)",
+        r"(can |did )?(?:(this |the |a )?(computer|laptop|phone|machine)|([a-z]+)) (run|runs|ran) (?:a|the|this) (program|software|application)",
         x,
     )
     if (
@@ -106,20 +106,27 @@ def sense_check(en, f, pack, people, incomplete):
         and pack.related("run", "execute")
         and pack.related("run", "operate")
     ):
-        action = {"run": "operate", "runs": "operates", "ran": "operated"}[m[4]]
-        device = "ꯀꯝꯄ꯭ꯌꯨꯇꯔ" if m[3] == "computer" else "ꯂꯦꯞꯇꯣꯞ|ꯂꯦꯄꯇꯣꯞ"
-        obj = {
-            "program": "ꯄ꯭ꯔꯣꯒ꯭ꯔꯥꯝ",
-            "software": "ꯁꯣꯐ꯭ꯇ|ꯁꯣꯐꯠ",
-            "application": "ꯑꯦꯞ|ꯑꯦꯄ꯭ꯂꯤ",
-        }[m[5]]
-        modal = ("ꯉꯝ",) if m[1] == "can " else ()
-        return Check(
-            "WordNet run / execute software",
-            "ꯆꯦꯟ|ꯆꯦꯜꯂ",
-            (device, obj, "ꯆꯂꯥꯏ|ꯑꯣꯄꯔꯦꯠ", *modal),
-            replace(m[4], action),
-        )
+        subj = m[3] or m[4]
+        device = {
+            "computer": "ꯀꯝꯄ꯭ꯌꯨꯇꯔ",
+            "laptop": "ꯂꯦꯞꯇꯣꯞ|ꯂꯦꯄꯇꯣꯞ",
+            "phone": "ꯐꯣꯟ",
+            "machine": "ꯃꯦꯁꯤꯟ",
+        }.get(subj) or people.get(subj) or SUBJECTS.get(subj)
+        if device:
+            action = {"run": "operate", "runs": "operates", "ran": "operated"}[m[5]]
+            obj = {
+                "program": "ꯄ꯭ꯔꯣꯒ꯭ꯔꯥꯝ",
+                "software": "ꯁꯣꯐ꯭ꯇ|ꯁꯣꯐꯠ",
+                "application": "ꯑꯦꯞ|ꯑꯦꯄ꯭ꯂꯤ",
+            }[m[6]]
+            modal = ("ꯉꯝ",) if m[1] == "can " else ()
+            return Check(
+                "WordNet run / execute software",
+                "ꯆꯦꯟ|ꯆꯦꯜꯂ",
+                (device, obj, "ꯆꯂꯥꯏ|ꯆꯠꯊ|ꯑꯣꯄꯔꯦꯠ", *modal),
+                replace(m[5], action),
+            )
 
     m = re.fullmatch(
         r"([a-z ]{1,30}?) (kicked the bucket|spilled the beans|got the green light)(.*)",
@@ -218,6 +225,17 @@ def transfer_check(en, f, pack, people):
         m := re.fullmatch(r"to whom did ([a-z]+) ([a-z]+) " + ITEM, x)
     ):
         agent, verb, item, recipient = m[1], m[2], m[4], "who"
+    elif m := re.fullmatch(r"([a-z]+) ([a-z]+) ([a-z]+) " + ITEM, x):
+        agent, verb, recipient, item = m[1], PAST.get(m[2]), m[3], m[5]
+        # Dative alternation ("Mani gave Tomba a book." -> "Mani gave a book to Tomba.")
+        retry = re.sub(
+            r"^(\w+) (\w+) (\w+) (.+?)([.!]?)$",
+            r"\1 \2 \4 to \3\5",
+            en,
+            flags=re.IGNORECASE,
+        )
+        if retry == en:
+            retry = ""
     else:
         return
     frame_id = f"{verb}.01"
@@ -266,10 +284,16 @@ def transfer_check(en, f, pack, people):
     return Check(meaning, wrong, tuple(required), retry)
 
 
+_RE_INCOMPLETE = re.compile(r"[!?꯫]{4,}")
+_RE_SIMPLE_ASCII = re.compile(r"[a-z ]+[.!?]?")
+_RE_NEG_WORD = re.compile(r"(?:ꯗꯦ|ꯇꯦ|ꯂꯣꯏ|ꯔꯣꯏ|ꯅꯠꯇꯦ)(?:\s|$)")
+_RE_REP_WORD = re.compile(r"(?:^| )([ꯀ-ꯪ꯭]{2,})[, ]+\1[, ]+\1(?:[, ꯫!?]|$)")
+
+
 def refine(en, f, best, options, terms, hits, pack, retry, negative):
     """Keep a complete draft on abstention. Re-evaluate retries against the source."""
     text = best[0]
-    incomplete = not text.strip() or bool(re.search(r"[!?꯫]{4,}", text))
+    incomplete = not text.strip() or bool(_RE_INCOMPLETE.search(text))
     hint = pack.hint(f.text)
     notes = [hint] if hint else []
     for lemma, trigger, reading in SENSES:
@@ -279,7 +303,7 @@ def refine(en, f, best, options, terms, hits, pack, retry, negative):
     if (
         len(f.tokens) > 20
         or "negative" in f.labels
-        or not re.fullmatch(r"[a-z ]+[.!?]?", f.text)
+        or not _RE_SIMPLE_ASCII.fullmatch(f.text)
         or (not incomplete and script(text) != "Mtei")
     ):
         return best, notes
@@ -322,8 +346,8 @@ def refine(en, f, best, options, terms, hits, pack, retry, negative):
                 or en.count("!") != alt.count("!")
                 or alt.count("꯫") > 1
                 or negative.search(alt)
-                or re.search(r"(?:ꯗꯦ|ꯇꯦ|ꯂꯣꯏ|ꯔꯣꯏ|ꯅꯠꯇꯦ)(?:\s|$)", alt)
-                or re.search(r"(?:^| )([ꯀ-ꯪ꯭]{2,})[, ]+\1[, ]+\1(?:[, ꯫!?]|$)", alt)
+                or _RE_NEG_WORD.search(alt)
+                or _RE_REP_WORD.search(alt)
                 or (
                     not incomplete
                     and not 0.6 * len(text) <= len(alt) <= 2 * len(text) + 16

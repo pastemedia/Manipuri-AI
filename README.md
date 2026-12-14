@@ -1,5 +1,12 @@
 # Mayek · English to Manipuri
 
+**[Download Beta 4 (`v0.1.0-beta.4`)](https://github.com/pastemedia/Manipuri-AI/releases/tag/v0.1.0-beta.4)** · Rebuilt offline clients (**Mayek.html**, **Mayek.exe**, **Mayek-debug.apk**) with the zero-allocation Rust/WASM inference engine, plus the updated **MayekContext** add-on kit (**MayekContext-v0.1.0-beta.4.zip**) featuring:
+- **Optimized Rust/WASM engine** (`engine/src/net.rs`, `engine/src/lib.rs`) with reusable scratch buffers and bit-identical int8 output.
+- **MayekGraph contextual understanding** expanded to 20 verb roots (108 inflected forms) and 22 grounded senses, cross-sentence discourse fallback, human-subject software `run` and double-object transfer checks, and opt-in multi-sentence context window (`--context-window`) in `practice.py`.
+- **MayekGrammar** full WH-word vs. polar question checks, general negative questions, polite request / offer / inability checks, and precompiled hot paths.
+- **Bidirectional MayekScript** (`training/mayekscript.py`) supporting interchangeable Meitei Mayek ↔ Bengali script conversion (`--to mayek|bengali|auto|swap`).
+- **MayekLearn & DPO** single-connection sync, in-file dedup, and optional length-normalized DPO preference loss (`--dpo-beta`).
+
 **[Download Beta 3 for Windows x64](https://github.com/pastemedia/Manipuri-AI/releases/tag/v0.1.0-beta.3)** · Choose **Mayek-Documents-v0.1.0-beta.3.zip** for the complete kit including the models. Extract it into a new writable folder. Install Python 3.13 x64 with Tk and the Windows Python launcher, then run **Set up Mayek.cmd** once online.
 
 Open **Translate practice.cmd**, choose Fiction, Verb Lab, Questions, Dialogue, Relationships, Stories or Reports and try **examples/practice.txt**. These experimental readers translate locally without saved sentences. Read the [Practice guide and results](PRACTICE.md) before using the output. **Translate lessons.cmd** and **Translate document.cmd** remain available.

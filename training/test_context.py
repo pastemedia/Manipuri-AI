@@ -230,10 +230,23 @@ class ContextTest(unittest.TestCase):
         for en, bad, good in (
             ("Mani sent a message to Tomba.", x, y),
             ("Tomba sent a message to Mani.", y, x),
+            ("Mani sent Tomba a message.", x, y),
         ):
             text, note = self.select(en, bad, good)
             self.assertEqual(text, good)
             self.assertIn("ARG2", note)
+        self.retry.return_value = [(y, "")]
+        text, note = self.select("Mani sent Tomba a message.", x)
+        self.assertEqual(text, y)
+        self.retry.assert_called_with("Mani sent a message to Tomba.")
+
+    def test_human_subject_run_software(self):
+        bad = "ꯃꯍꯥꯛꯅ ꯄ꯭ꯔꯣꯒ꯭ꯔꯥꯝ ꯑꯗꯨ ꯆꯦꯟꯈꯤ꯫"
+        good = "ꯃꯍꯥꯛꯅ ꯄ꯭ꯔꯣꯒ꯭ꯔꯥꯝ ꯑꯗꯨ ꯆꯂꯥꯏꯈꯤ꯫"
+        self.retry.return_value = [(good, "")]
+        text, note = self.select("She ran the program.", bad)
+        self.assertEqual(text, good)
+        self.retry.assert_called_once_with("She operated the program.")
 
     def test_sequence_of_questions(self):
         class Engine:

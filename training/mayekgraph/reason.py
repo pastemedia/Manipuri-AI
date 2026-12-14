@@ -20,7 +20,7 @@ YET = re.compile(
     r"^(has|have)(n't)? (?:i|you|he|she|we|they|(?:my|your|his|her|their|our|the) (?:mother|father|brother|sister|child|children|boy|girl|teacher)|[a-z]+) (not )?(eaten|gone|come|slept|drunk)(?: (?:home|the rice|rice|tea|water))? yet\?$"
 )
 COMMAND = re.compile(
-    r"^(?:don't|do not) (go|eat)(?: (?:home|there|outside|inside|today|tomorrow|again|now|alone|to (?:the )?(?:market|school)|the (?:rice|fish|mangoes)|rice|fish|it)){0,2}[!.]?$"
+    r"^(?:don't|do not) (go|eat|come|drink|sleep|read|write|speak|do|sit|open|close|take|ask)(?: (?:home|there|outside|inside|today|tomorrow|again|now|alone|here|it|that|to (?:the )?(?:market|school)|the (?:rice|fish|mangoes|door|window|book|letter)|rice|fish|mangoes|water|tea)){0,2}[!.]?$"
 )
 DID_NOT = re.compile(
     r"^did(?:n't [a-z]+| [a-z]+ not) (go|come|sleep|eat|drink)(?: (?:home|yesterday|last night|water|rice|tea|the fish))?\?$"
@@ -148,14 +148,49 @@ def phrases(words):
             yield " ".join(words[i : i + n])
 
 
-def select_sense(graph, phrase, words, keys):
-    return [
+_KINSHIP = frozenset(("mother", "father", "brother", "sister"))
+_CONTEXT_TRIGGERS = frozenset(
+    (
+        "bucket",
+        "race",
+        "beans",
+        "mother",
+        "father",
+        "brother",
+        "sister",
+        "rice",
+        "bank",
+        "light",
+        "ice",
+        "match",
+        "spring",
+        "bark",
+        "run",
+        "runs",
+        "ran",
+    )
+)
+
+
+def select_sense(graph, phrase, words, keys, discourse_words=None):
+    candidates = graph.lookup(phrase, "sense")
+    if not candidates:
+        return []
+    local = [
         s["value"]
-        for s in graph.lookup(phrase, "sense")
+        for s in candidates
         if words.intersection(s["attrs"].get("cues", []))
         and (
-            phrase != "mother" or any(c + " mother" in keys for c in s["attrs"]["cues"])
+            phrase not in _KINSHIP
+            or any(c + " " + phrase in keys for c in s["attrs"]["cues"])
         )
+    ]
+    if local or not discourse_words or phrase in _KINSHIP:
+        return local
+    return [
+        s["value"]
+        for s in candidates
+        if discourse_words.intersection(s["attrs"].get("cues", []))
     ]
 
 
@@ -167,14 +202,7 @@ def decide(f, warning, context):
         or set(f.tokens) & context.entities.keys()
     ):
         return 4
-    if (
-        f.complex
-        or f.role
-        or any(
-            t in f.tokens
-            for t in ("bucket", "race", "beans", "mother", "rice", "run", "runs")
-        )
-    ):
+    if f.complex or f.role or any(t in _CONTEXT_TRIGGERS for t in f.tokens):
         return 3
     if f.labels or warning:
         return 2
@@ -213,6 +241,12 @@ class Context:
             if len(self.entities) > 128:
                 self.entities.popitem(last=False)
 
+    def recent_words(self, limit=4):
+        words = set()
+        for event in list(self.events)[-limit:]:
+            words.update(event[3] - EXCLUDE)
+        return words
+
     def related(self, f):
         words = set(f.tokens)
         return [
@@ -242,7 +276,7 @@ def constrain(graph, f, text):
     # Closed list of observed contradictory/malformed outputs. No stemming
     # unknown words, e.g. a noun that happens to begin like a verb.
     if feat == "prohibition":
-        bad = {"ꯇꯕꯥ", "ꯗꯕꯥ", "ꯇꯦ", "ꯗꯦ", "ꯇꯅꯨ", "ꯗꯅꯨ", "ꯂꯨ", "ꯎ"}
+        bad = {"ꯇꯕꯥ", "ꯗꯕꯥ", "ꯇꯦ", "ꯗꯦ", "ꯇꯅꯨ", "ꯗꯅꯨ", "ꯂꯨ", "ꯎ", "ꯂꯣꯏ", "ꯔꯣꯏ"}
     elif feat == "perfect":
         bad = {"ꯗ꯭ꯔꯥ", "ꯗ꯭ꯔꯤꯕ꯭ꯔꯥ", "ꯈꯤꯗꯕ꯭ꯔꯥ", "ꯗꯕ꯭ꯔꯥ"}
     elif feat == "negative_perfect":
@@ -317,7 +351,7 @@ class Session:
             if (
                 self.level == "auto"
                 and level < 3
-                and ("rice" in f.tokens or "mother" in f.tokens)
+                and any(t in ("rice", "mother", "father", "bank") for t in f.tokens)
             ):
                 level = 3
             self.last_level = level
@@ -343,6 +377,7 @@ class Session:
         words = set(f.tokens)
         terms = {}
         senses = []
+        discourse_words = self.context.recent_words() if level >= 3 else None
         # One bounded index probe per sentence, then fetch only matching facts.
         keys = set(phrases(f.tokens[:60]))
         for phrase in sorted(graph.relevant(keys) | (keys & self.terms.keys())):
@@ -358,7 +393,7 @@ class Session:
                     elif len(phrase.split()) == 1:
                         hits[phrase] = item["value"]
             if level >= 3:
-                selected = select_sense(graph, phrase, words, keys)
+                selected = select_sense(graph, phrase, words, keys, discourse_words)
                 if len(selected) == 1:
                     senses.append(selected[0])
                 if len(selected) > 1:
@@ -593,6 +628,6 @@ class Session:
                 if best[0] == proposed
                 else "review reranked beam"
             )
-        if level >= 4 and best[0].strip():
+        if (level >= 3 or self.level == "auto") and best[0].strip():
             self.context.update(en, f, best[0], terms)
         return best, " · ".join(dict.fromkeys(notes))

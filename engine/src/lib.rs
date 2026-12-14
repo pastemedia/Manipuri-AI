@@ -151,16 +151,22 @@ impl Model {
     }
     fn encode(&self, text: &str) -> Result<Vec<usize>, &'static str> {
         let mut ids = vec![];
+        let mut buf = String::from("▁");
+        let prefix_len = buf.len();
         for word in text.split_whitespace() {
-            let s = format!("▁{word}");
-            let mut rem = s.as_str();
+            buf.truncate(prefix_len);
+            buf.push_str(word);
+            let mut rem = buf.as_str();
             while !rem.is_empty() {
                 let mut end = rem.len().min(self.longest);
                 loop {
+                    while end > 0 && !rem.is_char_boundary(end) {
+                        end -= 1;
+                    }
                     if end == 0 {
                         return Err("Unsupported character");
                     }
-                    if let Some(id) = rem.get(..end).and_then(|p| self.vocab.get(p)) {
+                    if let Some(id) = self.vocab.get(&rem[..end]) {
                         ids.push(*id);
                         rem = &rem[end..];
                         break;

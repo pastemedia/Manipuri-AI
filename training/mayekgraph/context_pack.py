@@ -3,7 +3,7 @@
 import json
 import math
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from hashlib import sha256
 from itertools import islice
 from pathlib import Path
@@ -12,6 +12,8 @@ PACK_VERSION = 1
 FILES = ("wordnet.json", "magpie.json", "propbank.json")
 NOTICES = ("WordNet-LICENSE.txt", "PropBank-LICENSE.txt", "ATTRIBUTION.txt")
 TOKEN = re.compile(r"[a-z]+")
+_RE_PHRASE = re.compile(r"[a-z]+(?: [a-z]+)+")
+_EMPTY = frozenset()
 
 
 IRREGULAR = {
@@ -79,6 +81,18 @@ class ContextPack:
     weights: dict
     threshold: float
     frames: dict
+    _synsets: dict = field(init=False, repr=False, compare=False)
+    _first_words: frozenset = field(init=False, repr=False, compare=False)
+    _max_n: int = field(init=False, repr=False, compare=False)
+
+    def __post_init__(self):
+        object.__setattr__(
+            self, "_synsets", {k: frozenset(v) for k, v in self.senses.items()}
+        )
+        first = {p.partition(" ")[0] for p in self.phrases}
+        object.__setattr__(self, "_first_words", frozenset(first))
+        max_n = max((p.count(" ") + 1 for p in self.phrases), default=2)
+        object.__setattr__(self, "_max_n", min(6, max_n))
 
     @classmethod
     def load(cls, folder):
@@ -131,17 +145,31 @@ class ContextPack:
         return cls(wn, mag["phrases"], mag["weights"], mag["threshold"], pb)
 
     def related(self, a, b):
-        return bool(set(self.senses.get(a, ())).intersection(self.senses.get(b, ())))
+        return bool(self._synsets.get(a, _EMPTY) & self._synsets.get(b, _EMPTY))
 
     def hint(self, text):
         # Respect punctuation boundaries. Never execute patterns from a data file.
+        if not self.phrases:
+            return ""
         text = text.lower()
         tokens = list(islice(TOKEN.finditer(text), 60))
-        for n in range(min(6, len(tokens)), 1, -1):
+        if len(tokens) < 2:
+            return ""
+        # Pre-filter starting positions whose first token cannot match any phrase head.
+        valid_start = [
+            any(
+                v.partition(" ")[0] in self._first_words
+                for v in variants(t.group(0) + " ")
+            )
+            for t in tokens
+        ]
+        for n in range(min(self._max_n, len(tokens)), 1, -1):
             for i in range(len(tokens) - n + 1):
+                if not valid_start[i]:
+                    continue
                 a, b = tokens[i].start(), tokens[i + n - 1].end()
                 phrase = text[a:b]
-                if not re.fullmatch("[a-z]+(?: [a-z]+)+", phrase):
+                if not _RE_PHRASE.fullmatch(phrase):
                     continue
                 counts = next(
                     (self.phrases[k] for k in variants(phrase) if k in self.phrases),

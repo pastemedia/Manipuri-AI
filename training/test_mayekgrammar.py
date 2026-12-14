@@ -22,6 +22,22 @@ class GrammarTest(Fixture):
         self.assertFalse(review("He must be home.", "ꯃꯍꯥꯛ ꯌꯨꯝꯗꯥ ꯂꯩꯔꯝꯒꯅꯤ꯫"))
         self.assertFalse(review("Have you eaten?", "ꯆꯥꯛ ꯆꯥꯔꯕꯔꯥ?"))
 
+    def test_manipuri_extensions(self):
+        for en, good, bad, flag in [
+            ("What is this?", "ꯃꯁꯤ ꯀꯔꯤꯅꯣ?", "ꯃꯁꯤ ꯑꯁꯤꯅꯤ?", "question word"),
+            ("Whose book is this?", "ꯂꯥꯏꯔꯤꯛ ꯑꯁꯤ ꯀꯅꯥꯒꯤꯅꯣ?", "ꯂꯥꯏꯔꯤꯛ ꯑꯁꯤ ꯃꯍꯥꯛꯀꯤꯅꯤ?", "question word"),
+            ("How are you?", "ꯅꯪ ꯀꯃꯥꯏ ꯇꯧꯔꯤꯒꯦ?", "ꯅꯪ ꯐꯔꯤꯒꯦ?", "question word"),
+            ("Where are you going?", "ꯅꯪ ꯀꯗꯥꯏꯗ ꯆꯠꯂꯤꯕꯅꯣ?", "ꯅꯪ ꯀꯗꯥꯏꯗ ꯆꯠꯂꯤꯕ꯭ꯔꯥ?", "wh question ending"),
+            ("Hasn't she eaten yet?", "ꯃꯍꯥꯛ ꯆꯥꯗ꯭ꯔꯤꯕ꯭ꯔꯥ?", "ꯃꯍꯥꯛ ꯆꯥꯔꯕ꯭ꯔꯥ?", "negative question ending"),
+            ("Has the girl not eaten yet?", "ꯅꯨꯄꯤꯃꯆꯥ ꯑꯗꯨ ꯆꯥꯗ꯭ꯔꯤꯕ꯭ꯔꯥ?", "ꯅꯨꯄꯤꯃꯆꯥ ꯑꯗꯨ ꯆꯥꯈ꯭ꯔꯕ꯭ꯔꯥ?", "negative question ending"),
+            ("Please open the window.", "ꯊꯣꯡꯅꯥꯎ ꯑꯗꯨ ꯍꯥꯡꯕꯤꯌꯨ꯫", "ꯊꯣꯡꯅꯥꯎ ꯑꯗꯨ ꯍꯥꯡꯈꯤ꯫", "polite request ending"),
+            ("Let me carry your bag.", "ꯑꯩ ꯅꯪꯒꯤ ꯈꯥꯎ ꯄꯨꯒꯦ꯫", "ꯑꯩ ꯅꯪꯒꯤ ꯈꯥꯎ ꯄꯨꯕꯤꯌꯨ꯫", "offer versus request"),
+            ("I cannot go.", "ꯑꯩ ꯆꯠꯄꯥ ꯉꯝꯗꯦ꯫", "ꯑꯩ ꯆꯠꯈꯤ꯫", "ability negation"),
+        ]:
+            with self.subTest(en=en):
+                self.assertFalse(review(en, good))
+                self.assertIn(flag, review(en, bad))
+
     def test_late_regression(self):
         en = "I have to, there is so much work in the office."
         first = ("ꯑꯩ ꯇꯧꯒꯗꯕꯅꯤ, ꯑꯣꯐꯤꯁꯇ ꯊꯕꯛ ꯌꯥꯝꯅꯥ ꯂꯩꯔꯤ꯫", "")
