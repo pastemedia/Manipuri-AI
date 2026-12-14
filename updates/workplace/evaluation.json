@@ -1,0 +1,36 @@
+{
+  "parent": {
+    "office": {
+      "chrf": 39.49740024208996,
+      "flags": 0,
+      "n": 4
+    },
+    "understanding": {
+      "chrf": 55.187065821451064,
+      "flags": 0,
+      "n": 10
+    },
+    "dialogue": {
+      "chrf": 73.1179411495757,
+      "flags": 0,
+      "n": 32
+    }
+  },
+  "trial": {
+    "office": {
+      "chrf": 39.49740024208996,
+      "flags": 0,
+      "n": 4
+    },
+    "understanding": {
+      "chrf": 55.187065821451064,
+      "flags": 0,
+      "n": 10
+    },
+    "dialogue": {
+      "chrf": 72.87958878891794,
+      "flags": 0,
+      "n": 32
+    }
+  }
+}

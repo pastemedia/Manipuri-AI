@@ -1,0 +1,23 @@
+Has the fever gone down?|ꯂꯥꯏꯍꯧꯕ ꯑꯗꯨ ꯍꯟꯊꯔꯕ꯭ꯔꯥ?
+The fever has not gone down.|ꯂꯥꯏꯍꯧꯕ ꯑꯗꯨ ꯍꯟꯊꯗ꯭ꯔꯤ꯫
+The fever started this morning.|ꯉꯁꯤ ꯑꯌꯨꯛꯇꯒꯤ ꯂꯥꯏꯍꯧꯕ ꯍꯧꯈꯤ꯫
+The bleeding started last night.|ꯉꯔꯥꯡ ꯅꯨꯃꯤꯗꯥꯡꯗꯒꯤ ꯏ ꯇꯥꯕ ꯍꯧꯈꯤ꯫
+The child has a sore throat.|ꯑꯉꯥꯡ ꯑꯗꯨꯒꯤ ꯈꯅꯥꯎ ꯅꯥꯔꯤ꯫
+
+The patient has pain in the left ear.|ꯑꯅꯥꯕ ꯑꯗꯨꯒꯤ ꯑꯣꯏꯔꯣꯝꯒꯤ ꯅꯥ ꯅꯥꯔꯤ꯫
+The right knee is swollen.|ꯌꯦꯠꯂꯣꯝꯒꯤ ꯈꯨꯛꯎ ꯄꯣꯝꯂꯤ꯫
+The right hand is not swollen.|ꯌꯦꯠꯂꯣꯝꯒꯤ ꯈꯨꯠ ꯄꯣꯝꯗꯦ꯫
+I cannot bend my left knee.|ꯑꯩꯒꯤ ꯑꯣꯏꯔꯣꯝꯒꯤ ꯈꯨꯛꯎ ꯀꯨꯞꯄ ꯉꯝꯗꯦ꯫
+The patient can sit up without help.|ꯑꯅꯥꯕ ꯑꯗꯨ ꯃꯤꯒꯤ ꯃꯇꯦꯡ ꯂꯧꯗꯅ ꯐꯝꯒꯠꯄ ꯉꯝꯃꯤ꯫
+
+The doctor informed the family.|ꯗꯣꯛꯇꯔꯅ ꯏꯃꯨꯡꯗ ꯈꯪꯍꯟꯈꯤ꯫
+The nurse informed the patient.|ꯅꯔꯁꯅ ꯑꯅꯥꯕ ꯑꯗꯨꯗ ꯈꯪꯍꯟꯈꯤ꯫
+Please show the prescription to your doctor.|ꯍꯤꯗꯥꯛ ꯆꯦ ꯑꯗꯨ ꯑꯗꯣꯝꯒꯤ ꯗꯣꯛꯇꯔꯗ ꯎꯠꯄꯤꯌꯨ꯫
+Please show the report to the nurse.|ꯔꯤꯄꯣꯔꯠ ꯑꯗꯨ ꯅꯔꯁꯗ ꯎꯠꯄꯤꯌꯨ꯫
+Please bring your blood pressure record to the next appointment.|ꯃꯊꯪꯒꯤ ꯑꯦꯞꯄꯣꯏꯟꯇꯃꯦꯟꯠꯇ ꯑꯗꯣꯝꯒꯤ ꯕ꯭ꯂꯗ ꯄ꯭ꯔꯦꯁꯔꯒꯤ ꯔꯦꯀꯣꯔꯗ ꯄꯨꯔꯛꯄꯤꯌꯨ꯫
+
+Do not stop taking this medicine on your own.|ꯃꯁꯥ ꯃꯊꯟꯇ ꯍꯤꯗꯥꯛ ꯑꯁꯤ ꯆꯥꯕ ꯂꯦꯞꯀꯅꯨ꯫
+The patient stopped taking the medicine yesterday.|ꯉꯔꯥꯡ ꯑꯅꯥꯕ ꯑꯗꯨꯅ ꯍꯤꯗꯥꯛ ꯆꯥꯕ ꯂꯦꯞꯈꯤ꯫
+Do not stop treatment without talking to your doctor.|ꯑꯗꯣꯝꯒꯤ ꯗꯣꯛꯇꯔꯒ ꯋꯥ ꯉꯥꯡꯗꯅ ꯂꯥꯌꯦꯡꯕ ꯂꯦꯞꯀꯅꯨ꯫
+If you have severe abdominal pain, seek medical help immediately.|ꯄꯨꯛ ꯌꯥꯝꯅ ꯅꯥꯔꯕꯗꯤ ꯈꯨꯗꯛꯇ ꯗꯣꯛꯇꯔꯒꯤ ꯃꯇꯦꯡ ꯂꯧꯕꯤꯌꯨ꯫
+If you have chest pain, tell the nurse immediately.|ꯊꯕꯛ ꯅꯥꯔꯕꯗꯤ ꯈꯨꯗꯛꯇ ꯅꯔꯁꯗ ꯍꯥꯏꯕꯤꯌꯨ꯫

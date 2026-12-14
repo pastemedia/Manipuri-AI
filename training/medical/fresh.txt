@@ -1,0 +1,42 @@
+PATIENT INFORMATION|ꯑꯅꯥꯕꯒꯤ ꯃꯔꯣꯜ
+Patient ID: OP-059/B|ꯑꯅꯥꯕꯒꯤ ꯑꯥꯏꯗꯤ: OP-059/B
+Date: 02/09/2026|ꯇꯥꯡ: 02/09/2026
+|When did the fever start?|ꯂꯥꯏꯍꯧꯕ ꯑꯗꯨ ꯀꯔꯝꯕ ꯃꯇꯝꯗꯒꯤ ꯍꯧꯈꯤꯕꯅꯣ?
+|The fever started last night.|ꯉꯔꯥꯡ ꯅꯨꯃꯤꯗꯥꯡꯗꯒꯤ ꯂꯥꯏꯍꯧꯕ ꯍꯧꯈꯤ꯫
+|I have a sore throat.|ꯑꯩꯒꯤ ꯈꯅꯥꯎ ꯅꯥꯔꯤ꯫
+|I do not have a headache.|ꯑꯩꯒꯤ ꯀꯣꯛ ꯆꯤꯛꯇꯦ꯫
+|I have not taken any medicine today.|ꯉꯁꯤ ꯑꯩꯅ ꯍꯤꯗꯥꯛ ꯑꯃꯠꯇ ꯆꯥꯗ꯭ꯔꯤ꯫
+
+NURSING NOTE|ꯅꯔꯁꯤꯡ ꯅꯣꯠ
+Time: 08:45 AM|ꯃꯇꯝ: 08:45 AM
+Blood pressure: 118/76 mmHg|ꯕ꯭ꯂꯗ ꯄ꯭ꯔꯦꯁꯔ: 118/76 mmHg
+Temperature: 36.8 °C|ꯇꯦꯝꯄꯔꯦꯆꯔ: 36.8 °C
+|The nurse checked the patient's blood pressure.|ꯅꯔꯁꯅ ꯑꯅꯥꯕ ꯑꯗꯨꯒꯤ ꯕ꯭ꯂꯗ ꯄ꯭ꯔꯦꯁꯔ ꯌꯦꯡꯈꯤ꯫
+|The patient has pain in the right knee.|ꯑꯅꯥꯕ ꯑꯗꯨꯒꯤ ꯌꯦꯠꯂꯣꯝꯒꯤ ꯈꯨꯛꯎ ꯅꯥꯔꯤ꯫
+|The left knee is not swollen.|ꯑꯣꯏꯔꯣꯝꯒꯤ ꯈꯨꯛꯎ ꯄꯣꯝꯗꯦ꯫
+|The patient can walk without help.|ꯑꯅꯥꯕ ꯑꯗꯨ ꯃꯤꯒꯤ ꯃꯇꯦꯡ ꯂꯧꯗꯅ ꯈꯣꯡ ꯆꯠꯄ ꯉꯝꯃꯤ꯫
+|The nurse informed the doctor.|ꯅꯔꯁꯅ ꯗꯣꯛꯇꯔꯗ ꯈꯪꯍꯟꯈꯤ꯫
+
+TEST RESULTS|ꯆꯥꯡꯌꯦꯡꯒꯤ ꯔꯤꯖꯜꯠꯁꯤꯡ
+Sample ID: LAB-31/27|ꯁꯦꯝꯄꯜꯒꯤ ꯑꯥꯏꯗꯤ: LAB-31/27
+|The sample was collected yesterday.|ꯉꯔꯥꯡ ꯁꯦꯝꯄꯜ ꯑꯗꯨ ꯂꯧꯈꯤ꯫
+|The first test result was negative.|ꯑꯍꯥꯟꯕ ꯆꯥꯡꯌꯦꯡꯒꯤ ꯔꯤꯖꯜꯠ ꯑꯗꯨ ꯅꯦꯒꯦꯇꯤꯚ ꯑꯣꯏꯈꯤ꯫
+|The second test result is not yet available.|ꯑꯅꯤꯁꯨꯕ ꯆꯥꯡꯌꯦꯡꯒꯤ ꯔꯤꯖꯜꯠ ꯑꯗꯨ ꯐꯪꯗ꯭ꯔꯤ꯫
+|Please collect the report tomorrow.|ꯍꯌꯦꯡ ꯔꯤꯄꯣꯔꯠ ꯑꯗꯨ ꯂꯧꯕꯤꯌꯨ꯫
+|Please show the report to your doctor.|ꯔꯤꯄꯣꯔꯠ ꯑꯗꯨ ꯑꯗꯣꯝꯒꯤ ꯗꯣꯛꯇꯔꯗ ꯎꯠꯄꯤꯌꯨ꯫
+
+REFERRAL LETTER|ꯔꯦꯐꯔꯜ ꯆꯤꯊꯤ
+Patient ID: RF-03|ꯑꯅꯥꯕꯒꯤ ꯑꯥꯏꯗꯤ: RF-03
+|The child was brought to the clinic this morning.|ꯉꯁꯤ ꯑꯌꯨꯛꯇ ꯑꯉꯥꯡ ꯑꯗꯨꯕꯨ ꯀ꯭ꯂꯤꯅꯤꯛꯇ ꯄꯨꯔꯛꯈꯤ꯫
+|The child has had a fever for 4 days.|ꯑꯉꯥꯡ ꯑꯗꯨ ꯂꯥꯏꯍꯧꯔꯛꯄ ꯅꯨꯃꯤꯠ 4 ꯁꯨꯔꯦ꯫
+|The child vomited twice yesterday.|ꯉꯔꯥꯡ ꯑꯉꯥꯡ ꯑꯗꯨ ꯑꯅꯤꯔꯛ ꯑꯣꯈꯤ꯫
+|The child has not vomited today.|ꯉꯁꯤ ꯑꯉꯥꯡ ꯑꯗꯨ ꯑꯣꯗ꯭ꯔꯤ꯫
+|Please examine the child.|ꯑꯉꯥꯡ ꯑꯗꯨꯕꯨ ꯌꯦꯡꯕꯤꯌꯨ꯫
+
+FOLLOW-UP|ꯃꯇꯨꯡ ꯏꯟꯅ ꯌꯦꯡꯁꯤꯟꯕ
+Next appointment: 05/10/2026|ꯃꯊꯪꯒꯤ ꯑꯦꯞꯄꯣꯏꯟꯇꯃꯦꯟꯠ: 05/10/2026
+1. |Please bring all your medicines.|ꯑꯗꯣꯝꯒꯤ ꯍꯤꯗꯥꯛ ꯄꯨꯝꯅꯃꯛ ꯄꯨꯔꯛꯄꯤꯌꯨ꯫
+2. |Please tell the nurse if you feel dizzy.|ꯀꯣꯛ ꯉꯥꯎꯔꯕꯗꯤ ꯅꯔꯁꯗ ꯍꯥꯏꯕꯤꯌꯨ꯫
+3. |Do not stop taking your medicine without talking to your doctor.|ꯑꯗꯣꯝꯒꯤ ꯗꯣꯛꯇꯔꯒ ꯋꯥ ꯉꯥꯡꯗꯅ ꯍꯤꯗꯥꯛ ꯆꯥꯕ ꯂꯦꯞꯀꯅꯨ꯫
+4. |If you have severe chest pain, call an ambulance immediately.|ꯊꯕꯛ ꯌꯥꯝꯅ ꯅꯥꯔꯕꯗꯤ ꯈꯨꯗꯛꯇ ꯑꯦꯝꯕꯨꯂꯦꯟꯁ ꯀꯧꯕꯤꯌꯨ꯫
+5. |Please bring your test results to the next appointment.|ꯃꯊꯪꯒꯤ ꯑꯦꯞꯄꯣꯏꯟꯇꯃꯦꯟꯠꯇ ꯑꯗꯣꯝꯒꯤ ꯆꯥꯡꯌꯦꯡꯒꯤ ꯔꯤꯖꯜꯠꯁꯤꯡ ꯄꯨꯔꯛꯄꯤꯌꯨ꯫

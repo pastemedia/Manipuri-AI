@@ -1,0 +1,59 @@
+Document mode includes the base Mayek trainer with additional AI-written practice
+material, an adapted Mayek specialist and a separate pruned int8 version of
+IndicTrans2 Rotary for general English to Meitei Mayek translation.
+The optional phrasing.delta modifies the last three decoder layers using
+AI-written exercises and examples replayed from the bundled BPCC memory.
+The optional lessons.delta further adapts the last three decoder layers with
+contributed English and Meitei Mayek examples, AI-written language exercises
+and BPCC replay. The lesson references have no independent certification.
+The optional Beta 3 practice updates (questions, dialogue, relationships,
+stories, reports, verbs and fiction) further adapt the last three decoder
+layers using contributed language examples, AI-written exercises and replay
+from earlier training. Raw contributions and personal corrections are
+excluded from the practice kit. Generated text can resemble training text.
+The optional news, magazine, poetry and prose deltas continue this training
+with original AI-written passages, exercises, corrections and BPCC replay.
+The optional academic.delta continues from the everyday update using original
+AI-written school exercises, corrections and BPCC replay. The example paper
+and the references have no independent teacher or examination board approval.
+The optional administrative.delta adapts the everyday reader using AI-written
+administrative examples, corrections and BPCC replay. The sample correspondence
+is fictional. No government, translator or language authority has certified it.
+The optional medical.delta adapts the everyday reader using original AI-written
+language exercises and BPCC replay. The medical notes and examples are
+fictional and have no independent clinical validation.
+The example reports and interviews are fictional.
+The original reader weights remain available for general translation.
+See THIRD-PARTY-NOTICES.txt for BPCC and font credits.
+
+AI4Bharat IndicTrans2. Gala et al., 2023.
+https://github.com/AI4Bharat/IndicTrans2
+Gumma, Chitale and Kalika, Towards Inducing Long-Context Abilities in
+Multilingual Neural Machine Translation Models, NAACL 2025.
+https://aclanthology.org/2025.naacl-long.366/
+CTranslate2 conversion distributed by adalat-ai under MIT.
+https://huggingface.co/adalat-ai/ct2-rotary-indictrans2-en-indic-dist-200M
+Revision ee04de9a86e42920ac310a0fe5a1505c85671b68
+The vocabulary and weights were reduced for this build. No endorsement is implied.
+
+    MIT License
+
+    Copyright (c) AI4Bharat.
+
+    Permission is hereby granted, free of charge, to any person obtaining a copy
+    of this software and associated documentation files (the "Software"), to deal
+    in the Software without restriction, including without limitation the rights
+    to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+    copies of the Software, and to permit persons to whom the Software is
+    furnished to do so, subject to the following conditions:
+
+    The above copyright notice and this permission notice shall be included in all
+    copies or substantial portions of the Software.
+
+    THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+    IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+    FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+    AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+    LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+    OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+    SOFTWARE

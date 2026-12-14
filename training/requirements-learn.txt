@@ -1,0 +1,6 @@
+pypdf>=6.0
+defusedxml==0.7.1
+beautifulsoup4>=4.12,<5
+playwright>=1.52,<2
+psutil>=6,<8
+protego>=0.4,<1

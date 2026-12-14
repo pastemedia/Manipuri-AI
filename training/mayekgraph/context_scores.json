@@ -1,0 +1,559 @@
+{
+  "magpie": {
+    "split_sizes": {
+      "test": 4840,
+      "development": 1205,
+      "training": 5409
+    },
+    "test": {
+      "balanced_accuracy": 0.6430463175920889,
+      "accuracy": 0.6026859504132231,
+      "correct": {
+        "i": 1783,
+        "l": 1134
+      },
+      "counts": {
+        "i": 3329,
+        "l": 1511
+      }
+    },
+    "threshold": 1.25,
+    "headwords": 11531,
+    "frames": 6,
+    "phrases": 849,
+    "features": 6218
+  },
+  "screening": {
+    "results": {
+      "beta3": {
+        "Gen": {
+          "n": 32,
+          "warnings": 3,
+          "question_count_mismatch": 0,
+          "chrf++": 42.357,
+          "bleu": 15.572
+        },
+        "Conv": {
+          "n": 32,
+          "warnings": 3,
+          "question_count_mismatch": 0,
+          "chrf++": 44.649,
+          "bleu": 14.611
+        },
+        "probes": {
+          "n": 24,
+          "warnings": 8,
+          "question_count_mismatch": 0,
+          "matched": 16
+        },
+        "documents": {
+          "n": 10,
+          "warnings": 2,
+          "question_count_mismatch": 0
+        },
+        "idioms": {
+          "n": 20,
+          "warnings": 2,
+          "question_count_mismatch": 0
+        },
+        "verbs": {
+          "n": 40,
+          "warnings": 2,
+          "question_count_mismatch": 0
+        },
+        "swaps": {
+          "n": 20,
+          "warnings": 0,
+          "question_count_mismatch": 0,
+          "identical_pairs": []
+        },
+        "paws0": {
+          "n": 100,
+          "warnings": 20,
+          "question_count_mismatch": 0,
+          "identical_pairs": []
+        },
+        "paws1": {
+          "n": 40,
+          "warnings": 10,
+          "question_count_mismatch": 0,
+          "identical_pairs": [
+            3596,
+            1437,
+            2799,
+            6643,
+            2846
+          ]
+        },
+        "cues": {
+          "n": 16,
+          "warnings": 4,
+          "question_count_mismatch": 0,
+          "misses": [
+            1,
+            4,
+            5,
+            6,
+            7,
+            9,
+            10,
+            11,
+            12
+          ]
+        },
+        "fresh": {
+          "n": 12,
+          "warnings": 4,
+          "question_count_mismatch": 1,
+          "misses": [
+            1,
+            2,
+            3,
+            7,
+            8,
+            9,
+            10
+          ]
+        },
+        "controls": {
+          "n": 14,
+          "warnings": 3,
+          "question_count_mismatch": 0
+        },
+        "retries": 0
+      },
+      "graph": {
+        "Gen": {
+          "n": 32,
+          "warnings": 6,
+          "question_count_mismatch": 0,
+          "chrf++": 42.357,
+          "bleu": 15.572
+        },
+        "Conv": {
+          "n": 32,
+          "warnings": 4,
+          "question_count_mismatch": 0,
+          "chrf++": 44.649,
+          "bleu": 14.611
+        },
+        "probes": {
+          "n": 24,
+          "warnings": 12,
+          "question_count_mismatch": 0,
+          "matched": 21
+        },
+        "documents": {
+          "n": 10,
+          "warnings": 7,
+          "question_count_mismatch": 0
+        },
+        "idioms": {
+          "n": 20,
+          "warnings": 4,
+          "question_count_mismatch": 0
+        },
+        "verbs": {
+          "n": 40,
+          "warnings": 3,
+          "question_count_mismatch": 0
+        },
+        "swaps": {
+          "n": 20,
+          "warnings": 2,
+          "question_count_mismatch": 0,
+          "identical_pairs": []
+        },
+        "paws0": {
+          "n": 100,
+          "warnings": 20,
+          "question_count_mismatch": 0,
+          "identical_pairs": []
+        },
+        "paws1": {
+          "n": 40,
+          "warnings": 12,
+          "question_count_mismatch": 0,
+          "identical_pairs": [
+            3596,
+            1437,
+            2799,
+            6643,
+            2846
+          ]
+        },
+        "cues": {
+          "n": 16,
+          "warnings": 9,
+          "question_count_mismatch": 0,
+          "misses": [
+            1,
+            4,
+            5,
+            6,
+            7,
+            9,
+            10,
+            12
+          ]
+        },
+        "fresh": {
+          "n": 12,
+          "warnings": 6,
+          "question_count_mismatch": 1,
+          "misses": [
+            1,
+            2,
+            3,
+            7,
+            8,
+            9,
+            10
+          ]
+        },
+        "controls": {
+          "n": 14,
+          "warnings": 7,
+          "question_count_mismatch": 0
+        },
+        "retries": 0
+      },
+      "selection": {
+        "Gen": {
+          "n": 32,
+          "warnings": 6,
+          "question_count_mismatch": 0,
+          "chrf++": 42.357,
+          "bleu": 15.572
+        },
+        "Conv": {
+          "n": 32,
+          "warnings": 4,
+          "question_count_mismatch": 0,
+          "chrf++": 44.649,
+          "bleu": 14.611
+        },
+        "probes": {
+          "n": 24,
+          "warnings": 12,
+          "question_count_mismatch": 0,
+          "matched": 21
+        },
+        "documents": {
+          "n": 10,
+          "warnings": 7,
+          "question_count_mismatch": 0
+        },
+        "idioms": {
+          "n": 20,
+          "warnings": 20,
+          "question_count_mismatch": 0
+        },
+        "verbs": {
+          "n": 40,
+          "warnings": 22,
+          "question_count_mismatch": 0
+        },
+        "swaps": {
+          "n": 20,
+          "warnings": 3,
+          "question_count_mismatch": 0,
+          "identical_pairs": []
+        },
+        "paws0": {
+          "n": 100,
+          "warnings": 20,
+          "question_count_mismatch": 0,
+          "identical_pairs": []
+        },
+        "paws1": {
+          "n": 40,
+          "warnings": 12,
+          "question_count_mismatch": 0,
+          "identical_pairs": [
+            3596,
+            1437,
+            2799,
+            6643,
+            2846
+          ]
+        },
+        "cues": {
+          "n": 16,
+          "warnings": 12,
+          "question_count_mismatch": 0,
+          "misses": [
+            1,
+            4,
+            5,
+            6,
+            7,
+            9,
+            10,
+            12
+          ]
+        },
+        "fresh": {
+          "n": 12,
+          "warnings": 9,
+          "question_count_mismatch": 1,
+          "misses": [
+            1,
+            2,
+            3,
+            7,
+            8,
+            10
+          ]
+        },
+        "controls": {
+          "n": 14,
+          "warnings": 11,
+          "question_count_mismatch": 0
+        },
+        "retries": 0
+      },
+      "context": {
+        "Gen": {
+          "n": 32,
+          "warnings": 6,
+          "question_count_mismatch": 0,
+          "chrf++": 42.357,
+          "bleu": 15.572
+        },
+        "Conv": {
+          "n": 32,
+          "warnings": 4,
+          "question_count_mismatch": 0,
+          "chrf++": 44.649,
+          "bleu": 14.611
+        },
+        "probes": {
+          "n": 24,
+          "warnings": 12,
+          "question_count_mismatch": 0,
+          "matched": 21
+        },
+        "documents": {
+          "n": 10,
+          "warnings": 7,
+          "question_count_mismatch": 0
+        },
+        "idioms": {
+          "n": 20,
+          "warnings": 20,
+          "question_count_mismatch": 0
+        },
+        "verbs": {
+          "n": 40,
+          "warnings": 22,
+          "question_count_mismatch": 0
+        },
+        "swaps": {
+          "n": 20,
+          "warnings": 3,
+          "question_count_mismatch": 0,
+          "identical_pairs": []
+        },
+        "paws0": {
+          "n": 100,
+          "warnings": 20,
+          "question_count_mismatch": 0,
+          "identical_pairs": []
+        },
+        "paws1": {
+          "n": 40,
+          "warnings": 12,
+          "question_count_mismatch": 0,
+          "identical_pairs": [
+            3596,
+            1437,
+            2799,
+            6643,
+            2846
+          ]
+        },
+        "cues": {
+          "n": 16,
+          "warnings": 12,
+          "question_count_mismatch": 0,
+          "misses": [
+            4,
+            12
+          ]
+        },
+        "fresh": {
+          "n": 12,
+          "warnings": 9,
+          "question_count_mismatch": 0,
+          "misses": [
+            10
+          ]
+        },
+        "controls": {
+          "n": 14,
+          "warnings": 11,
+          "question_count_mismatch": 0
+        },
+        "retries": 20
+      }
+    },
+    "ids": {
+      "swaps": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10
+      ],
+      "paws0": [
+        2357,
+        3213,
+        883,
+        5893,
+        7770,
+        1784,
+        1411,
+        6910,
+        2718,
+        6792,
+        3054,
+        3425,
+        402,
+        7796,
+        4955,
+        7052,
+        3081,
+        7041,
+        7141,
+        7134,
+        1922,
+        7453,
+        4264,
+        1689,
+        2798,
+        3625,
+        2373,
+        7227,
+        2829,
+        3188,
+        6099,
+        2109,
+        4400,
+        3499,
+        520,
+        4316,
+        556,
+        1769,
+        7960,
+        6168,
+        806,
+        6101,
+        6381,
+        2598,
+        7278,
+        5789,
+        4453,
+        7634,
+        5662,
+        5098
+      ],
+      "paws1": [
+        3596,
+        5439,
+        1437,
+        3116,
+        2799,
+        4349,
+        4772,
+        5563,
+        411,
+        7820,
+        4927,
+        3289,
+        7373,
+        5793,
+        7912,
+        6810,
+        5879,
+        6643,
+        1449,
+        2846
+      ]
+    },
+    "median_extra_decode_ms": 291.48,
+    "changes_from_graph": {
+      "Gen": 0,
+      "Conv": 0,
+      "probes": 0,
+      "documents": 0,
+      "idioms": 3,
+      "verbs": 2,
+      "swaps": 1,
+      "paws0": 0,
+      "paws1": 0,
+      "cues": 7,
+      "fresh": 6,
+      "controls": 0
+    }
+  },
+  "confirmation": {
+    "beta3": {
+      "n": 16,
+      "seconds": 4.6101,
+      "cpu_percent": 121.1,
+      "median_ms": 266.585,
+      "peak_mib": 597.1,
+      "warnings": 3,
+      "mixed_script": 0,
+      "question_count_mismatch": 0,
+      "source_copies": 0,
+      "misses": [
+        1,
+        2,
+        3,
+        7,
+        8
+      ]
+    },
+    "graph": {
+      "n": 16,
+      "seconds": 4.25923,
+      "cpu_percent": 122.0,
+      "median_ms": 249.016,
+      "peak_mib": 597.1,
+      "warnings": 7,
+      "mixed_script": 0,
+      "question_count_mismatch": 0,
+      "source_copies": 0,
+      "misses": [
+        1,
+        2,
+        3,
+        7,
+        8
+      ]
+    },
+    "context": {
+      "n": 16,
+      "seconds": 5.64772,
+      "cpu_percent": 121.4,
+      "median_ms": 255.473,
+      "peak_mib": 597.1,
+      "warnings": 10,
+      "mixed_script": 0,
+      "question_count_mismatch": 0,
+      "source_copies": 0,
+      "misses": [
+        1,
+        2,
+        3
+      ]
+    }
+  }
+}

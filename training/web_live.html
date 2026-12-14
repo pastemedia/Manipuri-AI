@@ -1,0 +1,56 @@
+<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1">
+<title>MayekWeb · Live Learning</title>
+<style>
+body{font:16px system-ui;background:#eef3f1;color:#15332c;max-width:1080px;margin:5vh auto;padding:1rem}
+h1{font-size:clamp(28px,4vw,46px);letter-spacing:-.04em}small{letter-spacing:.14em;font-weight:bold}
+button,input,article{border:1px solid #d2dfdb;border-radius:10px;background:white;padding:14px;color:inherit;font:inherit}
+button{cursor:pointer}button:hover,#connect{background:#105749;color:white}
+main,nav{display:grid;grid-template-columns:repeat(auto-fit,minmax(165px,1fr));gap:10px;margin:18px 0}
+strong{display:block;font-size:26px}article{overflow-wrap:anywhere}pre{white-space:pre-wrap;font:inherit;line-height:1.7}#query{font-size:20px}#state{color:#915000}
+</style>
+<small>MAYEKBROWSER &nbsp; / &nbsp; MAYEKWEB &nbsp; / &nbsp; MAYEKLEARN</small>
+<h1>Live learning dashboard</h1>
+<form><input type=password autocomplete=off placeholder="Admin token" aria-label="Admin token"> <button id=connect>Connect</button></form>
+<p id=state role=status>Waiting for authentication</p><article id=query>Current search</article>
+<nav><button>Start</button><button>Pause</button><button>Resume</button><button>Stop</button></nav>
+<main></main><section></section>
+<script>
+const el=s=>document.querySelector(s)
+let token=''
+async function refresh(action){
+ try{
+ const res=await fetch(action?'/'+action:'/stats',{method:action?'POST':'GET',headers:{Authorization:'Bearer '+token}})
+ if(!res.ok)throw Error('Check admin token')
+ if(action)return refresh()
+ const d=await res.json()
+ el('#state').textContent=[d.online?'Online':'Offline',d.mode,d.configured?'Search configured':'Search credentials or sources missing'].join(' · ')
+ el('#query').textContent=d.query||'No searches yet'
+ el('main').replaceChildren()
+ el('section').replaceChildren()
+ function tile(title,value,detail=false){
+ const a=document.createElement('article')
+ a.textContent=title
+ const b=document.createElement(detail?'pre':'strong')
+ b.textContent=value
+ a.append(b)
+ el(detail?'section':'main').append(a)
+ }
+ if(d.browser){
+ tile('Browser',d.online?d.browser.status:'offline')
+ tile('Active tasks',d.browser.active.length+' / '+d.browser.concurrency)
+ tile('Service memory',d.browser.rss_mb+' MB')
+ tile('Process CPU time',d.browser.cpu_seconds+' s')
+ for(const t of d.browser.active)tile(t.engine+' · '+t.seconds+' s',t.url,true)
+ }
+ for(const k of ['requests_today','daily_limit','estimated_cost_usd','total','transferred','training_ready','duplicates','rounds','failures'])tile(k.replaceAll('_',' '),d[k])
+ for(const k of ['verified','pending','quarantine','rejected'])tile(k,d.validation[k]||0)
+ tile('Last ingestion',d.last_ingestion?new Date(d.last_ingestion*1000).toLocaleString():'None',true)
+ for(const k of ['queue','progress','categories','evaluation','errors'])tile(k,JSON.stringify(d[k],null,2),true)
+ for(const r of d.knowledge)tile(r.status+' · '+r.en,r.mayek,true)
+ for(const p of d.pages)tile(p.engine+' · '+p.records+' records · '+p.licence,p.title+' · '+p.url,true)
+ }catch(e){el('#state').textContent='Disconnected · '+e.message}
+}
+el('form').onsubmit=e=>{e.preventDefault();token=el('input').value;el('input').value='';refresh()}
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>refresh(b.textContent.toLowerCase()))
+setInterval(()=>{if(token)refresh()},5000)
+</script></html>

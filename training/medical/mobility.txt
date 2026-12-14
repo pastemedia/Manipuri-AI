@@ -1,0 +1,10 @@
+The child does not have a headache.|ꯑꯉꯥꯡ ꯑꯗꯨꯒꯤ ꯀꯣꯛ ꯆꯤꯛꯇꯦ꯫
+The patient has severe chest pain.|ꯑꯅꯥꯕ ꯑꯗꯨꯒꯤ ꯊꯕꯛ ꯌꯥꯝꯅ ꯅꯥꯔꯤ꯫
+If you have a severe headache, tell the doctor immediately.|ꯀꯣꯛ ꯌꯥꯝꯅ ꯆꯤꯛꯂꯕꯗꯤ ꯈꯨꯗꯛꯇ ꯗꯣꯛꯇꯔꯗ ꯍꯥꯏꯕꯤꯌꯨ꯫
+My father has pain in the left knee.|ꯑꯩꯒꯤ ꯏꯄꯥꯒꯤ ꯑꯣꯏꯔꯣꯝꯒꯤ ꯈꯨꯛꯎ ꯅꯥꯔꯤ꯫
+The patient has pain in the right arm.|ꯑꯅꯥꯕ ꯑꯗꯨꯒꯤ ꯌꯦꯠꯂꯣꯝꯒꯤ ꯄꯥꯝꯕꯣꯝ ꯅꯥꯔꯤ꯫
+The child has pain in the right foot.|ꯑꯉꯥꯡ ꯑꯗꯨꯒꯤ ꯌꯦꯠꯂꯣꯝꯒꯤ ꯈꯣꯡ ꯅꯥꯔꯤ꯫
+Can you walk?|ꯑꯗꯣꯝ ꯈꯣꯡ ꯆꯠꯄ ꯉꯝꯕ꯭ꯔꯥ?
+My mother can walk without help.|ꯑꯩꯒꯤ ꯏꯃꯥ ꯃꯤꯒꯤ ꯃꯇꯦꯡ ꯂꯧꯗꯅ ꯈꯣꯡ ꯆꯠꯄ ꯉꯝꯃꯤ꯫
+The patient cannot walk.|ꯑꯅꯥꯕ ꯑꯗꯨ ꯈꯣꯡ ꯆꯠꯄ ꯉꯝꯗꯦ꯫
+The patient can now walk.|ꯍꯧꯖꯤꯛ ꯑꯅꯥꯕ ꯑꯗꯨ ꯈꯣꯡ ꯆꯠꯄ ꯉꯝꯂꯦ꯫

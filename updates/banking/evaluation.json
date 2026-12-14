@@ -1,0 +1,36 @@
+{
+  "parent": {
+    "banking": {
+      "chrf": 47.710374592135906,
+      "flags": 0,
+      "n": 4
+    },
+    "understanding": {
+      "chrf": 55.187065821451064,
+      "flags": 0,
+      "n": 10
+    },
+    "dialogue": {
+      "chrf": 73.1179411495757,
+      "flags": 0,
+      "n": 32
+    }
+  },
+  "trial": {
+    "banking": {
+      "chrf": 47.62456074874298,
+      "flags": 0,
+      "n": 4
+    },
+    "understanding": {
+      "chrf": 55.187065821451064,
+      "flags": 0,
+      "n": 10
+    },
+    "dialogue": {
+      "chrf": 72.75155612360462,
+      "flags": 0,
+      "n": 32
+    }
+  }
+}

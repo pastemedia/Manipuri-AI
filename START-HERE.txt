@@ -1,0 +1,89 @@
+MAYEK    /    DOCUMENT TRANSLATION     •     EXPERIMENTAL
+
+1. Extract this entire archive into a new writable folder. Keep .work inside.
+   Do not extract it over an existing trainer or private profile.
+2. Install Python 3.13 x64 with Tk and the Windows Python launcher.
+   Run Set up Mayek.cmd once with an internet connection.
+   If a DLL is missing, install Microsoft's Visual C++ x64 Redistributable.
+3. For the new Beta 3 readers, open Translate practice.cmd. Choose a reader
+   and select examples/practice.txt or a UTF-8 English text file. Try Fiction
+   for narrative and Verb Lab for tense questions. Look beside the input for
+   .fiction.txt or .verbs.txt and the accompanying .review.jsonl file. Each
+   reader uses its own output suffix. See PRACTICE.md for the full list.
+
+   For short everyday English, run Translate lessons.cmd.
+   Try examples/lessons.txt or choose your own UTF-8 .txt file.
+   Look beside the input for .lessons.txt and .lessons.txt.review.jsonl.
+   See LESSONS.md for the scope and limitations. This mode runs offline
+   after setup and does not read personal corrections.
+
+   For longer texts or saved corrections, run Translate document.cmd
+   and choose an English UTF-8 .txt file.
+   Choose a writing style if prompted. General is the everyday reader.
+   In the genre kit, try examples/news.txt, magazine.txt, poetry.txt or prose.txt
+   with the matching style. Keep the window open until it reports Saved.
+   After setup, translation runs offline.
+4. Document mode saves .mayek.txt and .mayek.txt.review.jsonl next to the input.
+   The log records the English and draft text for each unit and flags to inspect.
+   Keep both files private. Move the two outputs before repeating the same job.
+   If interrupted, treat both files as incomplete.
+
+A section marked ⟦...⟧ needs translation. Inspect all flagged sections, numbers,
+names, negatives, quoted speech and changes of speaker. Unflagged errors are
+possible. An editor fluent in Manipuri should check important text.
+
+To correct one sentence in document mode, run Teach Mayek.cmd. Paste its English source,
+enter the corrected Meitei Mayek and press Teach. Translate the file again
+under a new name. Saved matches have priority. The training desk's usual
+preview uses its own personal model. The specialist and IndicTrans2 weights
+in document mode stay fixed. No private feedback ships with this kit.
+
+The four literary and journalistic styles use different trained weights. News checks
+a short list of places and weekdays. Magazine covers features and interviews.
+Poetry treats each line as a unit and keeps blank lines. Prose keeps common
+dialogue tags with quoted questions. The reader works sentence by sentence
+or line by line. Check names, imagery, speakers, tense and forms of address
+across the whole piece. The styles can all fall back to the base reader.
+
+In the academic kit, choose Academic and try examples/academic.txt. Put one
+question, passage sentence or row of choices per line. Keep labels like 3.
+and (A) separate from the text with a space. Write marks like [2] at the end.
+Some maths instructions and headings use fixed rules. Check for English left
+in place around unsupported formulas or blanks. For personal corrections,
+teach the wording without the question number and marks. Have a fluent
+subject teacher verify every item against the English before using a paper.
+On the command line add --genre academic before the input file.
+
+In the administrative kit, choose Administrative and try
+examples/administrative.txt or administrative-fresh.txt. Use one heading,
+field or paragraph per line. Leave a space after list numbers. Put identifiers,
+amounts and times on separate labelled lines such as File No., Amount and
+Time followed by a colon. Some lines with embedded codes, links, times or
+currency symbols stay in English for review. Check dates, approval status,
+permissions, restrictions and names against the original before circulation.
+On the command line add --genre administrative before the input file.
+
+In the medical kit, choose Medical and try examples/medical.txt or
+examples/medical-fresh.txt. The command line option is --genre medical.
+These fictional texts are language exercises. Never use the samples to
+decide treatment. Have a clinician fluent in Manipuri compare the whole
+draft with the English before relying on it. Check medicines, decimal
+points, units, allergies, test results, timing, left and right, and every
+negative. A clean review log does not establish clinical accuracy.
+
+Use separate labelled lines for identifiers, medicines and measured values.
+Some clinical lines stay in English and require manual translation. Keep
+files, review logs and personal feedback private. Use de-identified examples
+in the teaching desk. Do not publish real medical records.
+
+If .work/reader/phrasing.delta is present, the document reader also tries a
+fine-tuned model for short everyday sentences and for flagged general output.
+The log marks selected translations as IndicTrans2 adapted. A reversed
+instruction can change the meaning completely. Check every instruction,
+even if the log shows no warning. Review family terms and references to people.
+
+Use one paragraph per line when possible. Soft wraps in exported text can
+split a sentence. The reader processes consecutive sentences in batches,
+preserves paragraph spacing and tracks limited local context. It cannot infer
+every speaker change or resolve every pronoun across sentences.
+Command line users can run .venv\Scripts\python.exe training\reader.py source.txt output.txt

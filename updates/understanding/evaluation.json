@@ -1,0 +1,26 @@
+{
+  "parent": {
+    "understanding": {
+      "chrf": 55.44515811392729,
+      "flags": 0,
+      "n": 10
+    },
+    "dialogue": {
+      "chrf": 72.87958878891794,
+      "flags": 0,
+      "n": 32
+    }
+  },
+  "trial": {
+    "understanding": {
+      "chrf": 55.187065821451064,
+      "flags": 0,
+      "n": 10
+    },
+    "dialogue": {
+      "chrf": 73.1179411495757,
+      "flags": 0,
+      "n": 32
+    }
+  }
+}
