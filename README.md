@@ -150,3 +150,5 @@ AI4Bharat, [Bharat Parallel Corpus Collection](https://huggingface.co/datasets/a
 ## Continuous learning
 
 [MayekLearn and MayekWeb](MAYEKLEARN.md) support incremental material intake, reviewed training and candidate evaluation.
+
+[MayekScript](MAYEKSCRIPT.md) converts Bengali-script Manipuri text and searchable PDFs into Meitei Mayek drafts for review.

@@ -164,6 +164,28 @@ class GrammarTest(Fixture):
             draft = "ꯌꯨꯝꯗꯥ ꯆꯠꯇꯕꯥ꯫"
             self.assertEqual(self.choose(x, draft, "ꯌꯨꯝꯗꯥ ꯆꯠꯀꯅꯨ꯫")[0][0], draft)
 
+    def test_medical_beam(self):
+        en = "Do I need a blood test?"
+        draft = "ꯑꯩ ꯕ꯭ꯂꯗ ꯇꯦꯁꯠ ꯑꯃꯥ ꯃꯊꯧ ꯇꯥꯕ꯭ꯔꯥ?"
+        preferred = draft.replace("ꯕ꯭ꯂꯗ", "ꯏ")
+        self.assertEqual(self.choose(en, draft, preferred)[0][0], preferred)
+        self.assertEqual(self.choose(en, draft, preferred, level="0")[0][0], draft)
+        self.assertIn("review medical term", self.choose(en, draft)[1])
+        glossary = {"blood test": "ꯕ꯭ꯂꯗ ꯇꯦꯁꯠ"}
+        self.assertEqual(self.choose(en, draft, preferred, glossary=glossary)[0][0], draft)
+
+    def test_medical_scope(self):
+        draft = "ꯔꯦꯖꯤꯁ꯭ꯇ꯭ꯔꯦꯁꯟ ꯀꯥꯎꯟꯇꯔ ꯀꯗꯥꯏꯗꯥ ꯂꯩꯕꯒꯦ?"
+        alt = "ꯃꯤꯡ ꯆꯟꯐꯝ ꯀꯗꯥꯏꯗꯥ ꯂꯩꯕꯒꯦ?"
+        for place, expected in [("hotel", draft), ("hospital", alt)]:
+            en = f"Where is the {place} registration counter?"
+            self.assertEqual(self.choose(en, draft, alt)[0][0], expected)
+        en = "Do not take 2 tablets before the blood test."
+        draft = "ꯕ꯭ꯂꯗ ꯇꯦꯁꯠ ꯃꯃꯥꯡꯗꯥ ꯍꯤꯗꯥꯛ ꯲ ꯆꯥꯒꯅꯨ꯫"
+        alt = draft.replace("ꯕ꯭ꯂꯗ", "ꯏ")
+        for unsafe in (alt.replace("꯲", "꯳"), alt.replace("ꯆꯥꯒꯅꯨ", "ꯆꯥꯎ")):
+            self.assertEqual(self.choose(en, draft, unsafe)[0][0], draft)
+
     def test_lexical_guard(self):
         a, b = "ꯂꯥꯏꯔꯤꯛ ꯲ ꯂꯩ꯫", "ꯍꯩꯅꯧ ꯳ ꯂꯩ꯫"
         self.assertEqual(

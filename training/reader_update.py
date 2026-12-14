@@ -43,6 +43,11 @@ def apply_update(base, blob):
 
 def load_engine(folder, name="phrasing", *, threads=3, delta_path=None):
     import ctranslate2
+    import os
+
+    active = os.getenv("MAYEK_ACTIVE_DELTA")
+    if active and delta_path is None and name == "phrasing" and Path(active).is_file():
+        delta_path = Path(active)
 
     files = {
         n: (folder / n).read_bytes()

@@ -55,3 +55,25 @@ python training/mayeklearn.py "$db" sync .work/inbox --manifest .work/sources.js
 ```
 
 Omit the interval for one pass or the manifest for offline operation. The foreground loop rereads the manifest each pass, skips previously imported pins, and retries failed files next pass. Stop with Ctrl+C. Update the digest to import a new version. Up to 32 sources per manifest are supported. MayekWeb supports an unauthenticated HTTP CONNECT proxy via HTTPS_PROXY. Downloads remain pinned to raw GitHub. Review and training remain separate explicit steps. No background service is installed.
+
+## E-Pao headline vocabulary
+
+Run against an initialized graph. Refresh once, query offline, or include E-Pao in a foreground sync loop.
+
+```sh
+python training/mayeklearn.py "$db" epao
+python training/mayeklearn.py "$db" epao --lookup ꯃꯅꯤꯄꯨꯔ
+python training/mayeklearn.py "$db" sync .work/inbox --epao --interval 86400
+```
+
+MayekWeb checks robots.txt and reads only the e-pao.org homepage. It decodes legacy Ratha headline text into Unicode and stores the original, conversion, linked URL and homepage digest locally in epao_headlines. Repeated URLs update in place. Lookup counts exact phrase matches by headline and reports frequent following words. Polling requires at least an hour between passes.
+
+E-Pao reserves rights. Keep this index separate from training. Verify spellings and obtain appropriate rights before reusing text. English and Mayek headline numbers are independent. The index supplies context for review and never automatically labels translation pairs or changes model weights.
+
+## Newspaper headlines
+
+Run `python training/mayeklearn.py "$db" newspapers` to refresh both Sangai Express editions and the Imphal Times RSS feed. The command checks each source's robots policy, stores only headline references in the separate newspaper_headlines table and reports changes by publication. Repeating it updates changed titles by URL. A source failure leaves other successful imports intact and returns a nonzero exit code. The Manipuri edition is marked legacy-review until its encoding is verified. No translation pairs or training permissions are inferred.
+
+## Continuous MayekWeb service
+
+See [deployment, controls, verification and rollback](MAYEKWEB.md).

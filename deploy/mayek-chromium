@@ -1,0 +1,8 @@
+#!/bin/sh
+set -eu
+exec /usr/bin/bwrap --unshare-all --die-with-parent --new-session --clearenv \
+ --ro-bind /usr/lib /usr/lib --ro-bind /usr/share/fonts /usr/share/fonts \
+ --ro-bind /etc/fonts /etc/fonts --symlink usr/lib /lib --ro-bind /lib64 /lib64 \
+ --proc /proc --dev /dev --tmpfs /tmp --tmpfs /dev/shm --chdir /tmp \
+ --setenv HOME /tmp --setenv LANG C.UTF-8 --setenv PATH /usr/bin \
+ /usr/lib/chromium/chromium "$@"

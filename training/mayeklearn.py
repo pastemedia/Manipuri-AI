@@ -276,12 +276,33 @@ def main():
     batch.add_argument(
         "--interval", type=int, default=0, help="Poll every N seconds (default once)"
     )
+    batch.add_argument(
+        "--epao", action="store_true", help="Refresh the E-Pao headline index"
+    )
+    ep = sub.add_parser("epao", help="Refresh or query the E-Pao Mayek index")
+    ep.add_argument("--lookup")
+    sub.add_parser("newspapers", help="Refresh Manipur newspaper headline indexes")
     sub.add_parser("queue")
     train = sub.add_parser("train")
     for arg in ("parent", "tokenizer", "benchmark", "output"):
         train.add_argument(arg, type=Path)
     train.add_argument("--count", type=int, default=128)
     a = p.parse_args()
+    if a.action == "newspapers":
+        from newspapers import refresh
+
+        results = refresh(a.db)
+        print(json.dumps(results, indent=2))
+        if any("error" in r for r in results.values()):
+            raise SystemExit(1)
+        return
+    if a.action == "epao":
+        from epao import lookup, update
+
+        with Graph(a.db, write=a.lookup is None) as g:
+            result = update(g.db) if a.lookup is None else lookup(g.db, a.lookup)
+        print(json.dumps(result, ensure_ascii=False))
+        return
     if a.action == "train":
         return fit(a)
     if a.action == "queue":
@@ -318,8 +339,20 @@ def main():
             p.error("Use at least 60 seconds between scans")
         if not a.path.is_dir():
             p.error("Expected an inbox directory")
+        if a.epao and 0 < a.interval < 3600:
+            p.error("E-Pao refresh interval must be at least one hour")
         while True:
             failed = sync(a.db, a.path, "authorised-local", a.manifest)
+            if a.epao:
+                from epao import update
+
+                try:
+                    with Graph(a.db, write=True) as g:
+                        stats = update(g.db)
+                    print(json.dumps({"epao": stats}), flush=True)
+                except (OSError, ValueError) as exc:
+                    failed = True
+                    print(json.dumps({"epao_error": str(exc)}), flush=True)
             if not a.interval:
                 break
             time.sleep(a.interval)
@@ -329,3 +362,25 @@ def main():
 
 if __name__ == "__main__":
     main()
+
+
+def receive_web(g, record):
+    """Transactional acknowledgement. Machine evidence never impersonates a reviewer."""
+    if record["verification"] != "verified" or verify(record["en"],record["mni"]) or eligible(record["en"],record["mni"])!="correction":
+        raise ValueError("Unverified evidence")
+    src = g.register(record["url"],record["licence"],record["id"])
+    node = g.add(src,1,"example",record["en"],record["mni"],record,
+                 status="supplied",confidence=record["confidence"])
+    from mayekgraph.knowledge import cues
+    concepts=g.register("MayekBrowser topic taxonomy","authorised-local",hashlib.sha256(b"browser-v1").hexdigest())
+    for label in set(cues(record["en"])) | set(record.get("categories", [])):
+        concept = g.add(concepts, 1, "concept", label, label, status="supplied",confidence=1)
+        g.link(node, "has_topic", concept)
+        g.link(concept,"example",node)
+        for rule in g.lookup(label, "rule"):
+            g.link(node, "illustrates", rule["id"])
+    for word in set(key(record["en"]).strip(".?!").split()):
+        for entry in g.lookup(word, "lexeme"):
+            g.link(node, "mentions", entry["id"])
+    g.changed()
+    return node

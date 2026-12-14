@@ -40,6 +40,10 @@ def verify(source, draft):
     if not re.search("[ꯀ-ꯚ]", draft):
         flags.append("missing Mayek text")
         return flags
+    if re.search(r"(?<![ꯀ-ꯚ])꯭|꯭(?![ꯀ-ꯚ])", draft):
+        flags.append("check Mayek joining mark")
+    if re.search("[ঀ-৿]", draft):
+        flags.append("check mixed Bengali and Mayek scripts")
     tokens = re.findall("[ꯀ-ꯪ꯭]+", draft)
     if repeated(tokens):
         flags.append("repeated phrase")

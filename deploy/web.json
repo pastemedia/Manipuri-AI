@@ -1,0 +1,17 @@
+{
+  "port": 8877,
+  "cx": "",
+  "interval": 1200,
+  "fetch_interval": 120,
+  "daily": 50,
+  "price_micros": 5000,
+  "budget_micros": 250000,
+  "threshold": 0,
+  "sources": [],
+  "browser": {
+    "concurrency": 2,
+    "depth": 2,
+    "wait_ms": 1200,
+    "asset_interval": 3
+  }
+}

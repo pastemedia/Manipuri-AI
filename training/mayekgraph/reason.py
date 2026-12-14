@@ -10,6 +10,7 @@ from lessons import inspect
 
 from .grammar import review as grammar_review
 from .knowledge import WH, cues, generate
+from .medical import preferences, preferred_variant
 from .store import key, script
 
 WORDS = re.compile(r"[a-z]+(?:'[a-z]+)?|[0-9]+")
@@ -292,6 +293,16 @@ class Session:
                 self.pack and self.retry and self.level in ("auto", "3", "4")
             ):
                 return first, ""
+            if not self.terms and not self.pack and not self.vocabulary:
+                # Read across worker commits, including withdrawals after conflict.
+                hits = self.graph._lookup(en, "example", limit=32)
+                web = [r for r in hits if r["status"] == "supplied"
+                       and r["attrs"].get("verification") == "verified"
+                       and not r["attrs"].get("context")]
+                if len(web) == 1 and len({r["value"] for r in hits}) == 1:
+                    self.retrieved += 1
+                    self.changed += first[0] != web[0]["value"]
+                    return (web[0]["value"], ""), "MayekWeb · " + web[0]["attrs"]["url"]
             f = analyse(en)
             # Beam disagreement is observable on this decoder, but is not
             # a calibrated probability of semantic failure.
@@ -310,6 +321,8 @@ class Session:
             ):
                 level = 3
             self.last_level = level
+            if not level and any(preferences(f.tokens, self.terms)):
+                level = self.last_level = 1
             if not level:
                 return first, ""
             return self.rank(en, f, first, choices, level)
@@ -399,8 +412,13 @@ class Session:
             notes.append("review negative question")
         if f.question and f.text.startswith(("isn't it", "who wouldn't", "why not")):
             notes.append("possible rhetorical question")
-        self.retrieved += bool(hits or rules or senses or terms)
-        supported = bool(hits or rules or senses or terms)
+        medical = {}
+        for phrase, surfaces in preferences(f.tokens, terms):
+            variant = preferred_variant(first[0], surfaces)
+            if variant:
+                medical[phrase] = (variant, surfaces[0])
+        supported = bool(hits or rules or senses or terms or medical)
+        self.retrieved += supported
         options = list(choices)
         proposed = None
         if (
@@ -427,6 +445,9 @@ class Session:
 
         def checks(t):
             issues = {}
+            for phrase, (variant, preferred) in medical.items():
+                if t != variant:
+                    issues[f"review medical term {phrase} ({preferred})"] = 1
             if terms and any(v not in t for v in terms.values()):
                 issues["check terminology"] = 4
             for word in ("yesterday", "tomorrow", "today"):

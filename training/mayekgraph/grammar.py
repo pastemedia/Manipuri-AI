@@ -21,6 +21,12 @@ def review(english, target):
         return issues
     if re.match(r"^(?:i|we|you|he|she|they) (?:must|should) have ", en):
         return issues
+    # Common Errors §8.3. Limit the hint to a literal fact verb.
+    if re.search(r"(?:^| )ꯈꯪ(?:ꯏ|ꯕ꯭?ꯔꯥ)$", t):
+        if re.search(r"\bknows? (him|her|them|me|us|you)[?.!]?$", en):
+            issues.add("know a person")
+        if re.fullmatch(r"(?:i|we|you|he|she|they) knows? how to \w+[.!]?", en):
+            issues.add("know a skill")
     if en.endswith("?") and en.count("?") == 1:
         word = en.split()[0]
         if re.match(r"^(?:don't|didn't|haven't|won't) you ", en):

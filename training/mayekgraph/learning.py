@@ -305,6 +305,7 @@ def tune(
     lr=1.5e-5,
     conservative=False,
     verify_pairs=False,
+    extra=(),
 ):
     """Explicit CPU experiment. Never install or overwrite an existing checkpoint."""
     import shutil
@@ -325,6 +326,11 @@ def tune(
             graph, blocked, count=count, seed=seed, replay_factor=replay_factor
         )
     )
+    if extra:
+        excluded = {fingerprint(r["en"]) for r in extra}
+        if excluded & blocked:
+            raise ValueError("Protected web pair")
+        rows = list(extra) + [r for r in rows if fingerprint(r["en"]) not in excluded]
     if verify_pairs:
         from mayekverify import verify
 
