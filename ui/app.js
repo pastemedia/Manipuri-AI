@@ -567,15 +567,18 @@ if (el("learnNext")) {
     el("memSearch").oninput = refreshMemList;
 }
 
+function decodeB64(text) {
+    const bytes = new Uint8Array(text.length / 4 * 3 - (text.endsWith("==") ? 2 : text.endsWith("=") ? 1 : 0));
+    for (let i = 0; i < text.length; i += 65536) {
+        const chunk = atob(text.slice(i, i + 65536));
+        for (let j = 0; j < chunk.length; j++) bytes[i / 4 * 3 + j] = chunk.charCodeAt(j);
+    }
+    return bytes;
+}
 function binary(id) {
     const node = el(id), text = node.textContent.trim();
     node.remove();
-    const bytes = new Uint8Array(text.length / 4 * 3 - (text.endsWith("==") ? 2 : text.endsWith("=") ? 1 : 0));
-    for (let i=0; i<text.length; i+=65536) {
-        const chunk = atob(text.slice(i, i+65536));
-        for (let j=0; j<chunk.length; j++) bytes[i/4*3+j] = chunk.charCodeAt(j);
-    }
-    return bytes;
+    return decodeB64(text);
 }
 function askWorker(msg, transfers = []) {
     return new Promise((resolve, reject) => {
@@ -588,6 +591,34 @@ function askWorker(msg, transfers = []) {
         worker.postMessage(msg, transfers);
     });
 }
+async function fetchAssetMeta() {
+    try {
+        const metaResp = await fetch(ASSET + ".meta");
+        if (metaResp.ok) return (await metaResp.json()).size;
+    } catch (_) {}
+    if (window.MayekAsset) {
+        const sz = Number(window.MayekAsset.size(ASSET));
+        if (sz > 0) return sz;
+    }
+    return -1;
+}
+async function fetchAssetChunk(off, len) {
+    try {
+        const r = await fetch(ASSET + ".chunk?off=" + off + "&len=" + len);
+        if (r.ok) {
+            const buf = await r.arrayBuffer();
+            if (buf.byteLength === len) return buf;
+        }
+    } catch (_) {}
+    if (window.MayekAsset) {
+        const b64 = window.MayekAsset.chunkB64(ASSET, off, len);
+        if (b64) {
+            const u8 = decodeB64(b64);
+            if (u8.byteLength === len) return u8.buffer;
+        }
+    }
+    throw Error("Chunk read failed at " + off);
+}
 async function initEngine(wasm, wasmMvp) {
     const node = el("weights"), spec = node.textContent.trim();
     if (!spec.startsWith("EXTERNAL:")) {
@@ -598,17 +629,12 @@ async function initEngine(wasm, wasmMvp) {
     const CHUNK = 4 * 1024 * 1024;
     progress.hidden = false;
     progress.value = 0;
-    const metaResp = await fetch(ASSET + ".meta");
-    if (metaResp.ok) {
-        const meta = await metaResp.json();
-        const total = meta.size;
+    const total = await fetchAssetMeta();
+    if (total > 0) {
         await askWorker({initStream: true, wasm, wasmMvp, totalBytes: total}, [wasm.buffer, wasmMvp.buffer]);
         for (let off = 0; off < total; off += CHUNK) {
             const len = Math.min(CHUNK, total - off);
-            const r = await fetch(ASSET + ".chunk?off=" + off + "&len=" + len);
-            if (!r.ok) throw Error("Chunk read failed at " + off);
-            const buf = await r.arrayBuffer();
-            if (buf.byteLength !== len) throw Error("Short chunk read at " + off);
+            const buf = await fetchAssetChunk(off, len);
             await askWorker({streamChunk: true, offset: off, buf}, [buf]);
             const pct = Math.round(((off + len) / total) * 100);
             progress.value = (off + len) / total;
@@ -618,26 +644,9 @@ async function initEngine(wasm, wasmMvp) {
         progress.hidden = true;
         return askWorker({finalizeStream: true});
     }
-    // Fallback stream reader for static file servers without /model.meta
     const path = spec.slice("EXTERNAL:".length);
     const resp = await fetch(path);
     if (!resp.ok) throw Error("Could not load offline model.bin");
-    const total = Number(resp.headers.get("Content-Length") || 0);
-    if (total > 0 && resp.body) {
-        await askWorker({initStream: true, wasm, wasmMvp, totalBytes: total}, [wasm.buffer, wasmMvp.buffer]);
-        const reader = resp.body.getReader();
-        let off = 0;
-        while (true) {
-            const {done, value} = await reader.read();
-            if (done) break;
-            const buf = value.buffer.slice(value.byteOffset, value.byteOffset + value.byteLength);
-            await askWorker({streamChunk: true, offset: off, buf}, [buf]);
-            off += value.byteLength;
-            progress.value = off / total;
-        }
-        progress.hidden = true;
-        return askWorker({finalizeStream: true});
-    }
     const weights = new Uint8Array(await resp.arrayBuffer());
     progress.hidden = true;
     return askWorker({wasm, wasmMvp, weights}, [wasm.buffer, wasmMvp.buffer, weights.buffer]);
@@ -669,7 +678,7 @@ async function start() {
     model = data.id;
     const custom = await memoryAll();
     for (const it of custom) await syncMemoryToWorker(it.en, it.mni);
-    el("ready").textContent = LABEL + " Offline · v0.3.0-beta.3";
+    el("ready").textContent = LABEL + " Offline · v0.3.0-beta.4";
     statusLine.textContent = LITE
         ? "Ready · Lite offline model (low-memory mode)."
         : "Ready · 200M offline neural model & 20,504+ memory entries loaded.";

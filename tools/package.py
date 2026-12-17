@@ -1,4 +1,4 @@
-"""Build offline Windows, Android, and Web clients (supports compact MTK1 and 200M MTK2)."""
+﻿"""Build offline Windows, Android, and Web clients (supports compact MTK1 and 200M MTK2)."""
 import argparse
 import base64
 from hashlib import sha256
@@ -13,7 +13,7 @@ import zipfile
 
 OUT = Path("dist")
 WORK = Path(".work")
-VERSION = "0.3.0-beta.3"
+VERSION = "0.3.0-beta.4"
 BETA_MODEL = "7e669caa606007373899a13bf03473a2393c4ba39d7c14b3a104c7520fb4ef39"
 
 

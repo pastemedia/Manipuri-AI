@@ -8,6 +8,7 @@ import android.content.res.AssetFileDescriptor;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+import android.util.Base64;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
@@ -23,6 +24,7 @@ import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.widget.Button;
+import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
@@ -37,9 +39,10 @@ import java.nio.ByteBuffer;
 import java.nio.channels.FileChannel;
 import java.nio.charset.StandardCharsets;
 
-// Zero INTERNET permission. API-26 safe. Model is read with positional pread in <=4 MB chunks.
+// Zero INTERNET permission. Uses setBlockNetworkLoads(true) + local shouldInterceptRequest & MayekAsset fallback.
 public final class MainActivity extends Activity {
     private static final String ORIGIN = "https://mayek.invalid/";
+    private static final String VERSION = "0.3.0-beta.4";
     private static final int FILE_PICK_CODE = 1001;
     private static final int BG_DARK = 0xFF080D1A;
     private static final int MAX_CHUNK = 8 * 1024 * 1024;
@@ -57,7 +60,7 @@ public final class MainActivity extends Activity {
                 try {
                     StringWriter sw = new StringWriter();
                     e.printStackTrace(new PrintWriter(sw));
-                    String report = "Mayek AI " + BuildInfo.VERSION + " · Android " + Build.VERSION.RELEASE
+                    String report = "Mayek AI " + VERSION + " · Android " + Build.VERSION.RELEASE
                         + " (API " + Build.VERSION.SDK_INT + ") · " + Build.MANUFACTURER + " " + Build.MODEL
                         + "\nThread: " + t.getName() + "\n\n" + sw;
                     FileOutputStream out = new FileOutputStream(crashFile());
@@ -69,8 +72,19 @@ public final class MainActivity extends Activity {
         });
     }
 
-    private static final class BuildInfo {
-        static final String VERSION = "0.3.0-beta.3";
+    @SuppressWarnings("deprecation")
+    private static void applySafeInsets(View root, final int extraL, final int extraT, final int extraR, final int extraB) {
+        root.setOnApplyWindowInsetsListener(new View.OnApplyWindowInsetsListener() {
+            @Override public WindowInsets onApplyWindowInsets(View v, WindowInsets w) {
+                v.setPadding(
+                    w.getSystemWindowInsetLeft() + extraL,
+                    w.getSystemWindowInsetTop() + extraT,
+                    w.getSystemWindowInsetRight() + extraR,
+                    w.getSystemWindowInsetBottom() + extraB
+                );
+                return w.consumeSystemWindowInsets();
+            }
+        });
     }
 
     @Override public void onCreate(Bundle state) {
@@ -101,29 +115,25 @@ public final class MainActivity extends Activity {
         initWebView(false);
     }
 
-    @SuppressWarnings("deprecation")
     private void initWebView(boolean lite) {
         try {
+            FrameLayout container = new FrameLayout(this);
+            container.setBackgroundColor(BG_DARK);
+            applySafeInsets(container, 0, 0, 0, 0);
+
             app = new WebView(this);
             app.setBackgroundColor(BG_DARK);
-            setContentView(app);
-
-            app.setOnApplyWindowInsetsListener(new View.OnApplyWindowInsetsListener() {
-                @Override public WindowInsets onApplyWindowInsets(View v, WindowInsets w) {
-                    v.setPadding(
-                        w.getSystemWindowInsetLeft(),
-                        w.getSystemWindowInsetTop(),
-                        w.getSystemWindowInsetRight(),
-                        w.getSystemWindowInsetBottom()
-                    );
-                    return w.consumeSystemWindowInsets();
-                }
-            });
+            container.addView(app, new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.MATCH_PARENT
+            ));
+            setContentView(container);
 
             WebSettings s = app.getSettings();
             s.setAllowFileAccess(false);
             s.setAllowContentAccess(false);
-            s.setBlockNetworkLoads(false);
+            // Must remain true when INTERNET permission is absent; shouldInterceptRequest still serves https://mayek.invalid/.
+            s.setBlockNetworkLoads(true);
             s.setJavaScriptEnabled(true);
             s.setDomStorageEnabled(true);
             app.setImportantForAutofill(View.IMPORTANT_FOR_AUTOFILL_NO_EXCLUDE_DESCENDANTS);
@@ -138,6 +148,34 @@ public final class MainActivity extends Activity {
                     });
                 }
             }, "MayekClipboard");
+
+            app.addJavascriptInterface(new Object() {
+                @JavascriptInterface public long size(String name) {
+                    String asset = resolveAssetName(name);
+                    if (asset == null) return -1L;
+                    try {
+                        AssetFileDescriptor afd = getAssets().openFd(asset);
+                        try {
+                            return afd.getLength();
+                        } finally {
+                            afd.close();
+                        }
+                    } catch (IOException e) {
+                        return -1L;
+                    }
+                }
+
+                @JavascriptInterface public String chunkB64(String name, long off, int len) {
+                    String asset = resolveAssetName(name);
+                    if (asset == null) return "";
+                    try {
+                        byte[] data = readAssetSlice(asset, off, len);
+                        return Base64.encodeToString(data, Base64.NO_WRAP);
+                    } catch (IOException | RuntimeException e) {
+                        return "";
+                    }
+                }
+            }, "MayekAsset");
 
             app.setWebChromeClient(new WebChromeClient() {
                 @Override public boolean onShowFileChooser(
@@ -162,7 +200,6 @@ public final class MainActivity extends Activity {
 
             app.setWebViewClient(new WebViewClient() {
                 @Override public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest req) {
-                    // Allow in-app reloads (e.g. ?lite=1); block every external link.
                     return !"mayek.invalid".equals(req.getUrl().getHost());
                 }
 
@@ -187,7 +224,38 @@ public final class MainActivity extends Activity {
             app.loadUrl(lite ? ORIGIN + "?lite=1" : ORIGIN);
         } catch (Throwable t) {
             teardownWebView();
-            showChoice("Android System WebView is unavailable or outdated on this device.\nUpdate \"Android System WebView\" from the Play Store, then retry.\n\n" + t, false);
+            showChoice("Android System WebView failed to initialize:\n\n" + t, false);
+        }
+    }
+
+    private static String resolveAssetName(String name) {
+        if ("model".equals(name)) return "model.bin";
+        if ("compact".equals(name)) return "compact.bin";
+        return null;
+    }
+
+    private byte[] readAssetSlice(String asset, long off, long len) throws IOException {
+        AssetFileDescriptor afd = getAssets().openFd(asset);
+        try {
+            long total = afd.getLength();
+            if (off < 0 || off >= total || len <= 0) return new byte[0];
+            int n = (int) Math.min(Math.min(len, MAX_CHUNK), total - off);
+            byte[] buf = new byte[n];
+            FileInputStream fis = new FileInputStream(afd.getFileDescriptor());
+            try {
+                FileChannel ch = fis.getChannel();
+                ByteBuffer bb = ByteBuffer.wrap(buf);
+                long pos = afd.getStartOffset() + off;
+                while (bb.hasRemaining()) {
+                    int r = ch.read(bb, pos + bb.position());
+                    if (r < 0) break;
+                }
+            } finally {
+                fis.close();
+            }
+            return buf;
+        } finally {
+            try { afd.close(); } catch (IOException ignored) { }
         }
     }
 
@@ -201,37 +269,25 @@ public final class MainActivity extends Activity {
         else if (path.startsWith("/compact.")) asset = "compact.bin";
         if (asset == null) return emptyResponse();
 
-        AssetFileDescriptor afd = getAssets().openFd(asset);
-        try {
-            long total = afd.getLength();
-            if (path.endsWith(".meta")) {
-                byte[] json = ("{\"size\":" + total + "}").getBytes(StandardCharsets.UTF_8);
-                return new WebResourceResponse("application/json", "utf-8", new ByteArrayInputStream(json));
+        if (path.endsWith(".meta")) {
+            AssetFileDescriptor afd = getAssets().openFd(asset);
+            long total;
+            try {
+                total = afd.getLength();
+            } finally {
+                try { afd.close(); } catch (IOException ignored) { }
             }
-            if (path.endsWith(".chunk")) {
-                long off = parseLong(uri.getQueryParameter("off"));
-                long len = parseLong(uri.getQueryParameter("len"));
-                if (off < 0 || off >= total || len <= 0) return emptyResponse();
-                int n = (int) Math.min(Math.min(len, MAX_CHUNK), total - off);
-                byte[] buf = new byte[n];
-                FileInputStream fis = new FileInputStream(afd.getFileDescriptor());
-                try {
-                    FileChannel ch = fis.getChannel();
-                    ByteBuffer bb = ByteBuffer.wrap(buf);
-                    long pos = afd.getStartOffset() + off;
-                    while (bb.hasRemaining()) {
-                        int r = ch.read(bb, pos + bb.position()); // positional pread: independent of stream offset
-                        if (r < 0) break;
-                    }
-                } finally {
-                    fis.close();
-                }
-                return new WebResourceResponse("application/octet-stream", null, new ByteArrayInputStream(buf));
-            }
-            return emptyResponse();
-        } finally {
-            try { afd.close(); } catch (IOException ignored) { }
+            byte[] json = ("{\"size\":" + total + "}").getBytes(StandardCharsets.UTF_8);
+            return new WebResourceResponse("application/json", "utf-8", new ByteArrayInputStream(json));
         }
+        if (path.endsWith(".chunk")) {
+            long off = parseLong(uri.getQueryParameter("off"));
+            long len = parseLong(uri.getQueryParameter("len"));
+            byte[] buf = readAssetSlice(asset, off, len);
+            if (buf.length == 0) return emptyResponse();
+            return new WebResourceResponse("application/octet-stream", null, new ByteArrayInputStream(buf));
+        }
+        return emptyResponse();
     }
 
     private static long parseLong(String s) {
@@ -265,6 +321,7 @@ public final class MainActivity extends Activity {
             ViewGroup parent = (ViewGroup) old.getParent();
             if (parent != null) parent.removeView(old);
             old.removeJavascriptInterface("MayekClipboard");
+            old.removeJavascriptInterface("MayekAsset");
             old.destroy();
         } catch (Throwable ignored) { }
     }
@@ -281,7 +338,7 @@ public final class MainActivity extends Activity {
         LinearLayout box = new LinearLayout(this);
         box.setOrientation(LinearLayout.VERTICAL);
         box.setBackgroundColor(BG_DARK);
-        box.setPadding(40, 64, 40, 40);
+        applySafeInsets(box, 36, 24, 36, 24);
         box.setGravity(Gravity.CENTER_HORIZONTAL);
 
         TextView tv = new TextView(this);
