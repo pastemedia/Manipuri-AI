@@ -23,7 +23,7 @@ from mayekgraph.context_pack import FILES as CONTEXT_FILES, NOTICES as CONTEXT_N
 from mayekgraph.knowledge import seed
 from mayekgraph.store import Graph
 
-VERSION = "0.3.0-beta.4"
+VERSION = "0.3.0-beta.5"
 ROOT = Path(__file__).resolve().parents[1]
 
 TRAINING_FILES = (
