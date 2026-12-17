@@ -573,15 +573,69 @@ function binary(id) {
     }
     return bytes;
 }
-async function loadWeights() {
+function askWorker(msg, transfers = []) {
+    return new Promise((resolve, reject) => {
+        const handler = ({data}) => {
+            worker.removeEventListener("message", handler);
+            if (data.fatal) reject(Error(data.reason || "Engine load failed"));
+            else resolve(data);
+        };
+        worker.addEventListener("message", handler);
+        worker.postMessage(msg, transfers);
+    });
+}
+async function initEngine(wasm, wasmMvp) {
     const node = el("weights"), spec = node.textContent.trim();
-    if (!spec.startsWith("EXTERNAL:")) return binary("weights");
+    if (!spec.startsWith("EXTERNAL:")) {
+        const weights = binary("weights");
+        return askWorker({wasm, wasmMvp, weights}, [wasm.buffer, wasmMvp.buffer, weights.buffer]);
+    }
     node.remove();
+    const CHUNK = 4 * 1024 * 1024;
+    progress.hidden = false;
+    progress.value = 0;
+    const metaResp = await fetch("model.meta");
+    if (metaResp.ok) {
+        const meta = await metaResp.json();
+        const total = meta.size;
+        await askWorker({initStream: true, wasm, wasmMvp, totalBytes: total}, [wasm.buffer, wasmMvp.buffer]);
+        for (let off = 0; off < total; off += CHUNK) {
+            const len = Math.min(CHUNK, total - off);
+            const r = await fetch("model.chunk?off=" + off + "&len=" + len);
+            if (!r.ok) throw Error("Chunk read failed at " + off);
+            const buf = await r.arrayBuffer();
+            await askWorker({streamChunk: true, offset: off, buf}, [buf]);
+            const pct = Math.round(((off + len) / total) * 100);
+            progress.value = (off + len) / total;
+            el("ready").textContent = "Loading 200M · " + pct + "%";
+            statusLine.textContent = "Streaming 200M offline weights… " + pct + "% (" + Math.round((off + len) / 1048576) + " / " + Math.round(total / 1048576) + " MB)";
+        }
+        progress.hidden = true;
+        return askWorker({finalizeStream: true});
+    }
+    // Fallback stream reader for static file servers without /model.meta
     const path = spec.slice("EXTERNAL:".length);
-    statusLine.textContent = "Loading 200M offline neural weights…";
     const resp = await fetch(path);
     if (!resp.ok) throw Error("Could not load offline model.bin");
-    return new Uint8Array(await resp.arrayBuffer());
+    const total = Number(resp.headers.get("Content-Length") || 0);
+    if (total > 0 && resp.body) {
+        await askWorker({initStream: true, wasm, wasmMvp, totalBytes: total}, [wasm.buffer, wasmMvp.buffer]);
+        const reader = resp.body.getReader();
+        let off = 0;
+        while (true) {
+            const {done, value} = await reader.read();
+            if (done) break;
+            const buf = value.buffer.slice(value.byteOffset, value.byteOffset + value.byteLength);
+            await askWorker({streamChunk: true, offset: off, buf}, [buf]);
+            off += value.byteLength;
+            progress.value = off / total;
+        }
+        progress.hidden = true;
+        return askWorker({finalizeStream: true});
+    }
+    const weights = new Uint8Array(await resp.arrayBuffer());
+    progress.hidden = true;
+    return askWorker({wasm, wasmMvp, weights}, [wasm.buffer, wasmMvp.buffer, weights.buffer]);
 }
 async function start() {
     await openJournal();
@@ -599,35 +653,31 @@ async function start() {
     if (location.hostname === "127.0.0.1") {
         setInterval(() => fetch("/ping").catch(() => {}), 240000);
     }
-    const wasm = binary("engine");
-    const weights = await loadWeights();
+    const wasm = binary("engine"), wasmMvp = binary("engineMvp");
     const url = URL.createObjectURL(new Blob([el("worker").textContent], {type:"text/javascript"}));
     worker = new Worker(url);
+    URL.revokeObjectURL(url);
     worker.onerror = () => fail("The local worker failed. Use an up-to-date Edge or Android WebView.");
-    worker.onmessage = async ({data}) => {
-        URL.revokeObjectURL(url);
-        if (data.id !== "@@HASH@@") return fail("Model integrity check failed. Reinstall this build.");
-        worker.onmessage = e => receive(e.data).catch(() => fail("Interrupted. Reopen to resume."));
-        model = data.id;
-        // Sync any on-device custom taught lessons into live WASM memory
-        const custom = await memoryAll();
-        for (const it of custom) await syncMemoryToWorker(it.en, it.mni);
-        el("ready").textContent = "200M Offline · v0.3.0-beta.1";
-        statusLine.textContent = "Ready · 200M offline neural model & 20,504+ memory entries loaded.";
-        busy = false;
+    const data = await initEngine(wasm, wasmMvp);
+    if (data.id !== "@@HASH@@") return fail("Model integrity check failed. Reinstall this build.");
+    worker.onmessage = e => receive(e.data).catch(() => fail("Interrupted. Reopen to resume."));
+    model = data.id;
+    const custom = await memoryAll();
+    for (const it of custom) await syncMemoryToWorker(it.en, it.mni);
+    el("ready").textContent = "200M Offline · v0.3.0-beta.2";
+    statusLine.textContent = "Ready · 200M offline neural model & 20,504+ memory entries loaded.";
+    busy = false;
+    controls();
+    const state = resumeState(job, model);
+    if (state === "changed") {
+        job.running = false;
         controls();
-        const state = resumeState(job, model);
-        if (state === "changed") {
-            job.running = false;
-            controls();
-            statusLine.textContent = "Updated 200M model installed. Copy saved work, clear and restart.";
-        } else if (state === "paused") statusLine.textContent = "Stopped. Resume when ready.";
-        else if (state === "resume") {
-            if (job.offset === activeText.length) return done();
-            statusLine.textContent = "Resuming saved translation…";
-            send();
-        }
-    };
-    worker.postMessage({wasm, weights}, [wasm.buffer, weights.buffer]);
+        statusLine.textContent = "Updated 200M model installed. Copy saved work, clear and restart.";
+    } else if (state === "paused") statusLine.textContent = "Stopped. Resume when ready.";
+    else if (state === "resume") {
+        if (job.offset === activeText.length) return done();
+        statusLine.textContent = "Resuming saved translation…";
+        send();
+    }
 }
-start().catch(() => fail("Local storage or the 200M engine is unavailable. Check free space and reopen."));
+start().catch(e => fail("Could not initialize offline 200M engine: " + (e?.message || "check free RAM/storage and reopen.")));

@@ -838,13 +838,23 @@ def _font_css() -> str:
     return ""
 
 
+def _icon_link() -> str:
+    for p in (Path("android/res/mipmap-xhdpi/ic_launcher.png"), Path(".work/mayek-icon-512.png")):
+        if p.is_file():
+            b64 = base64.b64encode(p.read_bytes()).decode("ascii")
+            return f'<link rel="icon" type="image/png" href="data:image/png;base64,{b64}">'
+    return ""
+
+
 def build_html(token: str) -> bytes:
     font_face = _font_css()
+    icon_link = _icon_link()
     page = f"""<!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+{icon_link}
 <title>Mayek AI Studio · Offline English ↔ Manipuri Desktop</title>
 <style>
 {font_face}

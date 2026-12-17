@@ -13,7 +13,7 @@ import zipfile
 
 OUT = Path("dist")
 WORK = Path(".work")
-VERSION = "0.3.0-beta.1"
+VERSION = "0.3.0-beta.2"
 BETA_MODEL = "7e669caa606007373899a13bf03473a2393c4ba39d7c14b3a104c7520fb4ef39"
 
 
@@ -36,7 +36,11 @@ def html(weights, fingerprint):
             raise ValueError("Invalid or oversized MTK1 model")
     elif len(weights) > 250_000_000:
         raise ValueError("Oversized MTK2 model")
-    wasm = Path("target/wasm32-unknown-unknown/release/mayek.wasm").read_bytes()
+    wasm_mvp = Path("target/wasm32-unknown-unknown/release/mayek.wasm").read_bytes()
+    simd = Path("target/wasm32-unknown-unknown/release/mayek_simd.wasm")
+    wasm = simd.read_bytes() if simd.is_file() else wasm_mvp
+    icon_path = Path("android/res/mipmap-xhdpi/ic_launcher.png")
+    icon_bytes = icon_path.read_bytes() if icon_path.is_file() else b""
     markup = read("ui/index.html")
     weights_tag = "EXTERNAL:model.bin" if mtk2 else base64.b64encode(weights).decode("ascii")
     for tag, value in {
@@ -47,8 +51,10 @@ def html(weights, fingerprint):
         "LICENSE": escape(read(WORK / "OFL.txt")),
         "HASH": fingerprint,
         "VERSION": fingerprint[:12],
+        "ENGINE_MVP": wasm_mvp,
         "ENGINE": wasm,
         "FONT": (WORK / "mayek.ttf").read_bytes(),
+        "ICON": icon_bytes,
         "WEIGHTS": weights_tag,
     }.items():
         if isinstance(value, bytes):
@@ -60,7 +66,7 @@ def html(weights, fingerprint):
 
 
 def windows(page, model_path):
-    run(
+    cmd = [
         "rustc",
         "--edition",
         "2021",
@@ -68,6 +74,12 @@ def windows(page, model_path):
         "windows/launcher.rs",
         "-o",
         OUT / "Mayek.exe",
+    ]
+    win_obj = Path("windows/mayek_icon.o")
+    if win_obj.is_file():
+        cmd += ["-C", f"link-arg={win_obj.resolve()}"]
+    run(
+        *cmd,
         env=dict(
             os.environ,
             MAYEK_PAGE=str(page.resolve()),
@@ -78,10 +90,11 @@ def windows(page, model_path):
 
 def android(page, model_path, mtk2, args, temp):
     java, android_jar, tools = args.jdk / "bin", args.platform / "android.jar", args.tools
-    classes, assets = temp / "classes", temp / "assets"
+    classes, assets, compiled_res = temp / "classes", temp / "assets", temp / "res.zip"
     classes.mkdir()
     assets.mkdir()
     (assets / "index.html").write_bytes(page.read_bytes())
+
     run(
         java / "javac.exe",
         "-encoding",
@@ -107,25 +120,48 @@ def android(page, model_path, mtk2, args, temp):
         temp,
         *classes.rglob("*.class"),
     )
+
     unsigned, aligned = temp / "unsigned.apk", temp / "aligned.apk"
-    run(
-        tools / "aapt.exe",
-        "package",
-        "-f",
-        "-M",
-        "android/AndroidManifest.xml",
-        "-I",
-        android_jar,
-        "-A",
-        assets,
-        "-F",
-        unsigned,
-    )
-    with zipfile.ZipFile(unsigned, "a", zipfile.ZIP_DEFLATED) as z:
-        z.write(temp / "classes.dex", "classes.dex")
+    aapt2 = tools / "aapt2.exe"
+    res_dir = Path("android/res")
+    if aapt2.is_file() and res_dir.is_dir():
+        run(aapt2, "compile", "--dir", res_dir, "-o", compiled_res)
+        run(
+            aapt2,
+            "link",
+            "-o",
+            unsigned,
+            "-I",
+            android_jar,
+            "--manifest",
+            "android/AndroidManifest.xml",
+            "-A",
+            assets,
+            "--auto-add-overlay",
+            compiled_res,
+        )
+    else:
+        run(
+            tools / "aapt.exe",
+            "package",
+            "-f",
+            "-M",
+            "android/AndroidManifest.xml",
+            "-I",
+            android_jar,
+            "-A",
+            assets,
+            "-F",
+            unsigned,
+        )
+
+    with zipfile.ZipFile(unsigned, "a") as z:
+        z.write(temp / "classes.dex", "classes.dex", compress_type=zipfile.ZIP_DEFLATED)
         if mtk2:
-            z.write(model_path, "assets/model.bin")
-    run(tools / "zipalign.exe", "-f", "4", unsigned, aligned)
+            # ZIP_STORED allows Android AssetManager.openFd("model.bin") O(1) seek with 0 MB native RAM!
+            z.write(model_path, "assets/model.bin", compress_type=zipfile.ZIP_STORED)
+
+    run(tools / "zipalign.exe", "-p", "-f", "4", unsigned, aligned)
     key = args.beta_keystore or WORK / "debug.keystore"
     if not args.beta_keystore and not key.exists():
         run(
@@ -153,12 +189,16 @@ def android(page, model_path, mtk2, args, temp):
     password = "env:MAYEK_SIGN_PASS" if args.beta_keystore else "pass:android"
     run(*signer, "sign", "--ks", key, "--ks-pass", password, "--out", apk, aligned)
     run(*signer, "verify", "--verbose", apk)
-    run(tools / "zipalign.exe", "-c", "4", apk)
+    run(tools / "zipalign.exe", "-c", "-p", "4", apk)
     with zipfile.ZipFile(apk) as z:
         if z.read("assets/index.html") != page.read_bytes():
             raise ValueError("Android asset mismatch")
-        if mtk2 and z.getinfo("assets/model.bin").file_size != model_path.stat().st_size:
-            raise ValueError("Android 200M model.bin size mismatch")
+        if "resources.arsc" in z.namelist() and z.getinfo("resources.arsc").compress_type != zipfile.ZIP_STORED:
+            raise ValueError("Android 11+ requires uncompressed resources.arsc")
+        if mtk2:
+            info = z.getinfo("assets/model.bin")
+            if info.file_size != model_path.stat().st_size or info.compress_type != zipfile.ZIP_STORED:
+                raise ValueError("Android 200M model.bin must be uncompressed ZIP_STORED for openFd")
 
 
 if __name__ == "__main__":

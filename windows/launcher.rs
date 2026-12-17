@@ -16,7 +16,7 @@ use std::{
 
 static PAGE: &[u8] = include_bytes!(env!("MAYEK_PAGE"));
 static MODEL: &[u8] = include_bytes!(env!("MAYEK_MODEL"));
-const STAMP: &[u8] = b"MAYEK-STUDIO-0.3.0";
+const STAMP: &[u8] = b"MAYEK-STUDIO-0.3.0-B2";
 
 fn now_secs() -> u64 {
     SystemTime::now()
@@ -60,6 +60,26 @@ fn already_running(port: u16) -> bool {
     resp.windows(STAMP.len()).any(|w| w == STAMP)
 }
 
+fn query_param(query: &str, key: &str) -> Option<usize> {
+    for kv in query.split('&') {
+        if let Some((k, v)) = kv.split_once('=') {
+            if k == key {
+                return v.parse::<usize>().ok();
+            }
+        }
+    }
+    None
+}
+
+fn send_resp(stream: &mut TcpStream, ctype: &str, body: &[u8]) {
+    let hdr = format!(
+        "HTTP/1.1 200 OK\r\nContent-Type: {ctype}\r\nContent-Length: {}\r\nCache-Control: no-store\r\nX-Content-Type-Options: nosniff\r\nConnection: close\r\n\r\n",
+        body.len()
+    );
+    let _ = stream.write_all(hdr.as_bytes());
+    let _ = stream.write_all(body);
+}
+
 fn handle(mut stream: TcpStream) {
     let _ = stream.set_read_timeout(Some(Duration::from_secs(5)));
     let mut buf = [0u8; 2048];
@@ -70,32 +90,40 @@ fn handle(mut stream: TcpStream) {
         return;
     }
     let req = String::from_utf8_lossy(&buf[..n]);
-    let path = req
+    let full = req
         .lines()
         .next()
         .and_then(|l| l.split_whitespace().nth(1))
         .unwrap_or("/");
-    let clean = path.split('?').next().unwrap_or("/");
-    let (ctype, body): (&str, &[u8]) = match clean {
-        "/" | "/index.html" => ("text/html; charset=utf-8", PAGE),
-        "/model.bin" => ("application/octet-stream", MODEL),
-        "/ping" => ("text/plain; charset=utf-8", STAMP),
-        _ => {
-            let _ = stream.write_all(b"HTTP/1.1 404 Not Found\r\nContent-Length: 0\r\nConnection: close\r\n\r\n");
-            return;
+    let (clean, query) = full.split_once('?').unwrap_or((full, ""));
+    match clean {
+        "/" | "/index.html" => send_resp(&mut stream, "text/html; charset=utf-8", PAGE),
+        "/ping" => send_resp(&mut stream, "text/plain; charset=utf-8", STAMP),
+        "/model.meta" => {
+            let meta = format!("{{\"size\":{}}}", MODEL.len());
+            send_resp(&mut stream, "application/json; charset=utf-8", meta.as_bytes());
         }
-    };
-    let hdr = format!(
-        "HTTP/1.1 200 OK\r\nContent-Type: {ctype}\r\nContent-Length: {}\r\nCache-Control: no-store\r\nX-Content-Type-Options: nosniff\r\nConnection: close\r\n\r\n",
-        body.len()
-    );
-    let _ = stream.write_all(hdr.as_bytes());
-    let _ = stream.write_all(body);
+        "/model.chunk" => {
+            let off = query_param(query, "off").unwrap_or(0);
+            let len = query_param(query, "len").unwrap_or(0);
+            if off < MODEL.len() {
+                let end = MODEL.len().min(off.saturating_add(len));
+                send_resp(&mut stream, "application/octet-stream", &MODEL[off..end]);
+            } else {
+                send_resp(&mut stream, "application/octet-stream", &[]);
+            }
+        }
+        "/model.bin" => send_resp(&mut stream, "application/octet-stream", MODEL),
+        _ => {
+            let _ = stream.write_all(
+                b"HTTP/1.1 404 Not Found\r\nContent-Length: 0\r\nConnection: close\r\n\r\n",
+            );
+        }
+    }
 }
 
 fn main() -> io::Result<()> {
     let browser = find_browser()?;
-    // Fixed localhost port preserves IndexedDB Personal Memory across sessions.
     let mut listener = None;
     let mut chosen_port = 55620u16;
     for port in 55620..=55628 {
@@ -135,7 +163,7 @@ fn main() -> io::Result<()> {
                 if now_secs().saturating_sub(last_active.load(Ordering::Relaxed)) > 1800 {
                     break;
                 }
-                thread::sleep(Duration::from_millis(40));
+                thread::sleep(Duration::from_millis(30));
             }
             Err(_) => break,
         }

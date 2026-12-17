@@ -1,4 +1,4 @@
-//! Copy-in/copy-out ABI. One worker owns each WebAssembly instance.
+//! Copy-in/copy-out & chunked zero-OOM streaming ABI. One worker owns each WebAssembly instance.
 use crate::{Model, MAX_ASSETS};
 use serde_json::json;
 use std::cell::RefCell;
@@ -18,6 +18,35 @@ pub extern "C" fn reserve(len: usize) -> *mut u8 {
     STATE.with_borrow_mut(|s| {
         s.data.resize(len, 0);
         s.data.as_mut_ptr()
+    })
+}
+
+#[no_mangle]
+pub extern "C" fn alloc_model(total_len: usize) -> usize {
+    if total_len == 0 || total_len > MAX_ASSETS {
+        return 0;
+    }
+    STATE.with_borrow_mut(|s| {
+        s.model = None;
+        s.data = Vec::new();
+        if s.data.try_reserve_exact(total_len).is_err() {
+            return 0;
+        }
+        s.data.resize(total_len, 0);
+        1
+    })
+}
+
+#[no_mangle]
+pub extern "C" fn write_chunk(offset: usize, len: usize) -> *mut u8 {
+    STATE.with_borrow_mut(|s| {
+        let Some(end) = offset.checked_add(len) else {
+            return std::ptr::null_mut();
+        };
+        if end > s.data.len() {
+            return std::ptr::null_mut();
+        }
+        unsafe { s.data.as_mut_ptr().add(offset) }
     })
 }
 

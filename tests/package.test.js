@@ -39,6 +39,21 @@ test("native and wasm use the same weights, tokenizer, decoder and error handlin
         return JSON.parse(Buffer.from(instance.memory.buffer, instance.response(), n).toString());
     }
     assert.equal(call(0, bytes("weights")).id, manifest.model_sha256);
+    if (is200m) {
+        // Also verify 4 MB chunked zero-OOM streaming ABI (alloc_model + write_chunk + process(0))
+        const w = bytes("weights");
+        assert.equal(instance.alloc_model(w.length), 1);
+        const CHUNK = 4 * 1024 * 1024;
+        for (let off = 0; off < w.length; off += CHUNK) {
+            const slice = w.subarray(off, Math.min(off + CHUNK, w.length));
+            const ptr = instance.write_chunk(off, slice.length);
+            assert.ok(ptr !== 0, "write_chunk returned null");
+            new Uint8Array(instance.memory.buffer, ptr, slice.length).set(slice);
+        }
+        const n = instance.process(0);
+        const res = JSON.parse(Buffer.from(instance.memory.buffer, instance.response(), n).toString());
+        assert.equal(res.id, manifest.model_sha256);
+    }
     const inputs = is200m
         ? [
             "They escaped by the skin of their teeth.",
