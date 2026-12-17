@@ -1,4 +1,4 @@
-"""Assemble the complete All-in-One Mayek AI Studio Windows release ZIP with SHA256SUMS.
+﻿"""Assemble the complete All-in-One Mayek AI Studio Windows release ZIP with SHA256SUMS.
 
 Bundles:
 - Full IndicTrans2-200M base reader + active champion fiction.delta (30 domains + 122 lessons)
@@ -23,7 +23,7 @@ from mayekgraph.context_pack import FILES as CONTEXT_FILES, NOTICES as CONTEXT_N
 from mayekgraph.knowledge import seed
 from mayekgraph.store import Graph
 
-VERSION = "0.3.0-beta.2"
+VERSION = "0.3.0-beta.3"
 ROOT = Path(__file__).resolve().parents[1]
 
 TRAINING_FILES = (

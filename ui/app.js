@@ -11,6 +11,10 @@ let savingPiece = false, stopAfterSave = false;
 let activeText = "", scriptMode = "mayek";
 const rawPieces = [];
 const pendingCallbacks = new Map();
+const LITE = new URLSearchParams(location.search).has("lite");
+const ASSET = LITE ? "compact" : "model";
+const LABEL = LITE ? "Lite" : "200M";
+const EXPECTED_HASH = LITE ? "@@HASH_LITE@@" : "@@HASH@@";
 
 // Tab navigation
 document.querySelectorAll(".tab-btn").forEach(btn => {
@@ -594,21 +598,22 @@ async function initEngine(wasm, wasmMvp) {
     const CHUNK = 4 * 1024 * 1024;
     progress.hidden = false;
     progress.value = 0;
-    const metaResp = await fetch("model.meta");
+    const metaResp = await fetch(ASSET + ".meta");
     if (metaResp.ok) {
         const meta = await metaResp.json();
         const total = meta.size;
         await askWorker({initStream: true, wasm, wasmMvp, totalBytes: total}, [wasm.buffer, wasmMvp.buffer]);
         for (let off = 0; off < total; off += CHUNK) {
             const len = Math.min(CHUNK, total - off);
-            const r = await fetch("model.chunk?off=" + off + "&len=" + len);
+            const r = await fetch(ASSET + ".chunk?off=" + off + "&len=" + len);
             if (!r.ok) throw Error("Chunk read failed at " + off);
             const buf = await r.arrayBuffer();
+            if (buf.byteLength !== len) throw Error("Short chunk read at " + off);
             await askWorker({streamChunk: true, offset: off, buf}, [buf]);
             const pct = Math.round(((off + len) / total) * 100);
             progress.value = (off + len) / total;
-            el("ready").textContent = "Loading 200M · " + pct + "%";
-            statusLine.textContent = "Streaming 200M offline weights… " + pct + "% (" + Math.round((off + len) / 1048576) + " / " + Math.round(total / 1048576) + " MB)";
+            el("ready").textContent = "Loading " + LABEL + " · " + pct + "%";
+            statusLine.textContent = "Loading " + LABEL + " offline model… " + pct + "% (" + Math.round((off + len) / 1048576) + " / " + Math.round(total / 1048576) + " MB)";
         }
         progress.hidden = true;
         return askWorker({finalizeStream: true});
@@ -659,13 +664,15 @@ async function start() {
     URL.revokeObjectURL(url);
     worker.onerror = () => fail("The local worker failed. Use an up-to-date Edge or Android WebView.");
     const data = await initEngine(wasm, wasmMvp);
-    if (data.id !== "@@HASH@@") return fail("Model integrity check failed. Reinstall this build.");
+    if (data.id !== EXPECTED_HASH) return fail("Model integrity check failed. Reinstall this build.");
     worker.onmessage = e => receive(e.data).catch(() => fail("Interrupted. Reopen to resume."));
     model = data.id;
     const custom = await memoryAll();
     for (const it of custom) await syncMemoryToWorker(it.en, it.mni);
-    el("ready").textContent = "200M Offline · v0.3.0-beta.2";
-    statusLine.textContent = "Ready · 200M offline neural model & 20,504+ memory entries loaded.";
+    el("ready").textContent = LABEL + " Offline · v0.3.0-beta.3";
+    statusLine.textContent = LITE
+        ? "Ready · Lite offline model (low-memory mode)."
+        : "Ready · 200M offline neural model & 20,504+ memory entries loaded.";
     busy = false;
     controls();
     const state = resumeState(job, model);
@@ -680,4 +687,11 @@ async function start() {
         send();
     }
 }
-start().catch(e => fail("Could not initialize offline 200M engine: " + (e?.message || "check free RAM/storage and reopen.")));
+start().catch(e => {
+    // On Android, fall back to the Lite model automatically if the 200M model cannot be loaded.
+    if (!LITE && location.hostname === "mayek.invalid") {
+        location.replace("/?lite=1");
+        return;
+    }
+    fail("Could not initialize offline engine: " + (e?.message || "check free RAM/storage and reopen."));
+});

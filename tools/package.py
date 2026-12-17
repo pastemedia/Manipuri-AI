@@ -13,7 +13,7 @@ import zipfile
 
 OUT = Path("dist")
 WORK = Path(".work")
-VERSION = "0.3.0-beta.2"
+VERSION = "0.3.0-beta.3"
 BETA_MODEL = "7e669caa606007373899a13bf03473a2393c4ba39d7c14b3a104c7520fb4ef39"
 
 
@@ -29,7 +29,7 @@ def is_external_mtk2(weights: bytes) -> bool:
     return weights.startswith(b"MTK2")
 
 
-def html(weights, fingerprint):
+def html(weights, fingerprint, lite_fingerprint=""):
     mtk2 = is_external_mtk2(weights)
     if not mtk2:
         if 4 * ((len(weights) + 2) // 3) > 50_000_000 or not weights.startswith(b"MTK1"):
@@ -49,6 +49,7 @@ def html(weights, fingerprint):
         "SECTIONS": read("ui/sections.js"),
         "WORKER": read("ui/worker.js"),
         "LICENSE": escape(read(WORK / "OFL.txt")),
+        "HASH_LITE": lite_fingerprint,
         "HASH": fingerprint,
         "VERSION": fingerprint[:12],
         "ENGINE_MVP": wasm_mvp,
@@ -88,7 +89,7 @@ def windows(page, model_path):
     )
 
 
-def android(page, model_path, mtk2, args, temp):
+def android(page, model_path, mtk2, args, temp, lite_path=None):
     java, android_jar, tools = args.jdk / "bin", args.platform / "android.jar", args.tools
     classes, assets, compiled_res = temp / "classes", temp / "assets", temp / "res.zip"
     classes.mkdir()
@@ -160,6 +161,8 @@ def android(page, model_path, mtk2, args, temp):
         if mtk2:
             # ZIP_STORED allows Android AssetManager.openFd("model.bin") O(1) seek with 0 MB native RAM!
             z.write(model_path, "assets/model.bin", compress_type=zipfile.ZIP_STORED)
+            if lite_path:
+                z.write(lite_path, "assets/compact.bin", compress_type=zipfile.ZIP_STORED)
 
     run(tools / "zipalign.exe", "-p", "-f", "4", unsigned, aligned)
     key = args.beta_keystore or WORK / "debug.keystore"
@@ -207,6 +210,8 @@ if __name__ == "__main__":
     parser.add_argument("--jdk", type=Path, default=WORK / "jdk-17.0.21.1+2")
     parser.add_argument("--platform", type=Path, default=WORK / "android-35")
     parser.add_argument("--tools", type=Path, default=WORK / "android-15")
+    parser.add_argument("--lite", type=Path, default=WORK / "round4" / "mayek.bin",
+                        help="Compact MTK1 model bundled in the APK as a low-memory fallback")
     parser.add_argument("--web-only", action="store_true")
     parser.add_argument("--out", type=Path, default=OUT)
     parser.add_argument(
@@ -225,8 +230,10 @@ if __name__ == "__main__":
             parser.error("The signed beta needs the reviewed Round 4 package and both clients")
         if not args.beta_keystore.is_file() or not os.environ.get("MAYEK_SIGN_PASS"):
             parser.error("Set MAYEK_SIGN_PASS and supply the beta keystore")
+    lite_path = args.lite if (mtk2 and args.lite and args.lite.is_file()) else None
+    lite_fp = sha256(lite_path.read_bytes()).hexdigest() if lite_path else ""
     page = OUT / "Mayek.html"
-    page.write_bytes(html(weights, fingerprint))
+    page.write_bytes(html(weights, fingerprint, lite_fp))
     artifacts = [page]
     if mtk2:
         ext_bin = OUT / "model.bin"
@@ -236,7 +243,7 @@ if __name__ == "__main__":
     if not args.web_only:
         windows(page, args.model)
         with tempfile.TemporaryDirectory(dir=WORK) as d:
-            android(page, args.model, mtk2, args, Path(d))
+            android(page, args.model, mtk2, args, Path(d), lite_path)
         artifacts += [
             OUT / "Mayek.exe",
             OUT / ("Mayek-beta.apk" if args.beta_keystore else "Mayek-debug.apk"),
