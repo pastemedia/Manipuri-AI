@@ -389,6 +389,29 @@ class FeedbackTest(Fixture):
         loss_bad = dpo_objective(DummyModel(-2.0), batch, 17, beta=0.5).item()
         self.assertLess(loss_good, loss_bad)
 
+    def test_objective_treats_correction_as_target_not_replay(self):
+        import torch
+        from adapt_reader import objective
+
+        class DummyModel:
+            def logits(self, cache, cut):
+                _, _, _, y = cache
+                out = torch.zeros(y.size(0), y.size(1), 6)
+                out[..., 3] = 4.0  # frozen parent favoured token 3, target is token 2
+                return out
+
+        mem, h, y = torch.zeros(2, 4), torch.zeros(2, 4), torch.tensor([2, 2])
+        prob = torch.zeros(2, 16)
+        prob[:, 0] = 0.99
+        ix = torch.zeros(2, 16, dtype=torch.long)
+        ix[:, 0] = 3
+        m = DummyModel()
+        l_prac = objective(m, [("practice", mem, h, y, prob, ix)], 15, kl=0.2).item()
+        l_corr = objective(m, [("correction", mem, h, y, prob, ix)], 15, kl=0.2).item()
+        l_repl = objective(m, [("replay", mem, h, y, prob, ix)], 15, kl=0.2).item()
+        self.assertAlmostEqual(l_corr, l_prac, places=6)
+        self.assertNotAlmostEqual(l_corr, l_repl, places=3)
+
     def test_expanded_verbs_and_context_window(self):
         from practice import contextual_decode
 

@@ -1,9 +1,29 @@
-# Mayek AI · All-in-One Offline English to Manipuri Desktop
+# Mayek AI · Offline English to Manipuri (Windows & Android)
 
 **Author:** SB LUWANG · **Company:** OMEGA OFFSET PRINTERS  
 **Website:** https://omegaoffsetprinters.in · **Email:** mail@omegaoffsetprinters.com · **Phone:** +91-9774991814
 
-**[Download All-in-One Desktop (`v0.2.0-beta.1`)](https://github.com/pastemedia/Manipuri-AI/releases/tag/v0.2.0-beta.1)** · Choose **Mayek-Desktop-v0.2.0-beta.1.zip** (`142 MB`) for the complete unified offline desktop suite. Extract it into a writable folder, run **Set up Mayek.cmd** once online (Python 3.13 x64), and launch **Mayek Desktop.cmd** anytime offline:
+## Download Mayek AI `v0.2.0-beta.2` (Windows & Android)
+
+**[Open GitHub Release `v0.2.0-beta.2`](https://github.com/pastemedia/Manipuri-AI/releases/tag/v0.2.0-beta.2)**
+
+| Platform | Download | Description & Requirements |
+|---|---|---|
+| **Windows (Standalone `.exe`)** | **[Mayek.exe](https://github.com/pastemedia/Manipuri-AI/releases/download/v0.2.0-beta.2/Mayek.exe)** | Zero-install single-file offline Windows app (`~15.9 MB`, Rust/WASM int8 engine, dark Studio UI, instant Meitei Mayek ↔ Bengali script toggle & converter). Requires Windows 10/11 x64 with Microsoft Edge. |
+| **Windows (All-in-One 200M Studio)** | **[Mayek-Desktop-v0.2.0-beta.2.zip](https://github.com/pastemedia/Manipuri-AI/releases/download/v0.2.0-beta.2/Mayek-Desktop-v0.2.0-beta.2.zip)** | Complete unified offline desktop suite (`~142 MB`): **IndicTrans2-200M** neural reader, **MayekGraph**, **MayekGrammar**, **Context Pack**, **MayekScript** (Meitei Mayek ↔ Bengali + Phonetic Latin → Mayek), **MayekLearn Interactive AI Teacher** with local 200M fine-tuning, `.txt` Document Studio, and local SQLite memory. Extract, run `Set up Mayek.cmd` once (Python 3.13 x64), then launch `Mayek Desktop.cmd`. |
+| **Android (8.0+ APK)** | **[Mayek-Android-v0.2.0-beta.2.apk](https://github.com/pastemedia/Manipuri-AI/releases/download/v0.2.0-beta.2/Mayek-Android-v0.2.0-beta.2.apk)** | Zero-permission 100% offline Android app (`~3.8 MB`, Android 8.0–15+, dark Studio UI, instant Meitei Mayek ↔ Bengali script switcher & offline script converter). |
+| **Browser (Single HTML)** | **[Mayek.html](https://github.com/pastemedia/Manipuri-AI/releases/download/v0.2.0-beta.2/Mayek.html)** | Self-contained single-file offline web app (`~10.8 MB`) with embedded font & quantized WASM weights. |
+| **Checksums** | **[SHA256SUMS.txt](https://github.com/pastemedia/Manipuri-AI/releases/download/v0.2.0-beta.2/SHA256SUMS.txt)** | SHA-256 digests for every `v0.2.0-beta.2` Windows, Android, and Web release artifact. |
+
+### What's New in `v0.2.0-beta.2`
+- **Redesigned High-Contrast Dark Studio UI** across **Windows (`Mayek Desktop.cmd` & `Mayek.exe`)**, **Android (`Mayek-Android-v0.2.0-beta.2.apk`)**, and **Browser (`Mayek.html`)** with 0 ms Meitei Mayek ↔ Bengali (`বাংলা`) output switching and an offline bidirectional script converter.
+- **MayekLearn Interactive AI Teacher (`?tab=learn` / `Alt+5`)**: 166 curated spoken, idiomatic, and cultural prompts with multi-script input and background 200M neural weight fine-tuning + fixed `"correction"` KL target supervision (`adapt_reader.py` / `learning.py`).
+- **Phonetic Latin → Meitei Mayek (`meiteilon/meitei-mayek` v0.2.0, `87/87` vectors)** and Bengali vocalic-r (`ৃ` → `꯭ꯔꯤ`) support in `training/mayekscript.py`.
+- **Engine Speed & Unrestricted Direct Translation**: Zero-disk in-memory CTranslate2 delta loading, background startup warmup, `512`-entry single-sentence LRU cache (`< 1 ms` warm hits), thread-safe read-only `MayekGraph` cache, and 100% unrestricted direct neural translation.
+
+---
+
+**[Previous: All-in-One Desktop (`v0.2.0-beta.1`)](https://github.com/pastemedia/Manipuri-AI/releases/tag/v0.2.0-beta.1)** · Choose **Mayek-Desktop-v0.2.0-beta.1.zip** (`142 MB`) for the complete unified offline desktop suite. Extract it into a writable folder, run **Set up Mayek.cmd** once online (Python 3.13 x64), and launch **Mayek Desktop.cmd** anytime offline:
 
 - **All-in-One Desktop App (`Mayek Desktop.cmd` / `training/mayek_desktop.py`)**: single dark-mode desktop window combining **IndicTrans2-200M** translation, **MayekGraph** (20 verb roots / 108 forms / 22 senses), **MayekGrammar**, **WordNet/MAGPIE/PropBank Context Pack**, **bidirectional Meitei Mayek ↔ Bengali script conversion (`MayekScript`)**, offline `.txt` document export (`.mayek.txt` + `.review.jsonl`), and instant **local SQLite correction memory**.
 - **Optimized Rust/WASM Standalone Clients**: rebuilt **Mayek.html**, **Mayek.exe**, and **Mayek-debug.apk** with zero-allocation scratch buffers (`19 ms` median warm WASM decode).

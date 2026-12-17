@@ -153,6 +153,28 @@ def date_order(en, out):
     )
 
 
+_RE_MUST_NOT = re.compile(r"\b(?:must not|mustn['’]t)\b", re.IGNORECASE)
+_RE_PROHIB_MNI = re.compile(r"ꯗꯦ|ꯇꯦ|ꯂꯣꯏ|ꯂꯣꯢ|ꯒꯅꯨ|ꯀꯅꯨ|ꯅꯠꯇꯦ|ꯔꯣꯏ")
+_RE_MUST = re.compile(r"\bmust\b", re.IGNORECASE)
+_RE_NEG_STOP = re.compile(r"\b(?:not|no|never|without|avoid|stop)\b", re.IGNORECASE)
+_RE_REV_OBLIG_MNI = re.compile(r"(?:ꯌꯥꯗꯦ|ꯌꯥꯔꯣꯏ|ꯂꯣꯏꯗꯕꯅꯤ|ꯒꯅꯨ|ꯀꯅꯨ)[꯫.!]?$")
+_RE_PLEASE = re.compile(r"\bplease\b", re.IGNORECASE)
+_RE_OFF_BUS = re.compile(r"\b(?:got|get|getting) off (?:a|the) bus\b", re.IGNORECASE)
+_RE_READ_ALOUD = re.compile(r"\bread(?:s|ing)?\b.*\baloud\b", re.IGNORECASE)
+_RE_ALOUD_MNI = re.compile("ꯈꯣꯜ|ꯈꯣꯟꯖꯦꯜ")
+_RE_DRANK_TEA = re.compile(r"\b(?:had|drank) (?:tea|coffee)\b", re.IGNORECASE)
+_FAMILY_CUES = (
+    (re.compile(r"\bgrandmother\b", re.IGNORECASE), re.compile(r"[ꯏꯑꯃ]ꯕꯣꯛ")),
+    (re.compile(r"\bgrandfather\b", re.IGNORECASE), re.compile(r"[ꯏꯃꯑ]ꯄꯨꯕꯣꯛ")),
+    (re.compile(r"\b(?:elder|older) sister\b", re.IGNORECASE), re.compile(r"[ꯏꯃꯑ]ꯆꯦ")),
+)
+_RE_WALK = re.compile(r"\bwalk(?:ed|ing|s)?\b|\bon foot\b", re.IGNORECASE)
+_RE_BY_BUS = re.compile(r"\b(?:by bus|(?:take|took) (?:a|the) bus)\b", re.IGNORECASE)
+_RE_SELL = re.compile(r"\b(?:sells?|sold|selling)\b", re.IGNORECASE)
+_RE_SELL_MNI = re.compile("ꯌꯣ[ꯜꯟ]")
+_RE_BUY = re.compile(r"\b(?:buy|bought|buying)\b", re.IGNORECASE)
+
+
 def document_review(source, text, issue):
     """Additional document flags after decoding. Never change scores or model output."""
     if issue == "numbers changed" and date_order(source, text.translate(DIGITS)):
@@ -161,63 +183,34 @@ def document_review(source, text, issue):
         return issue
     # ꯀꯗꯕꯅꯤ can express a positive obligation. The substring ꯗꯕ alone
     # does not establish that a prohibition survived translation.
-    if re.search(
-        r"\b(?:must not|mustn['’]t)\b", source, re.IGNORECASE
-    ) and not re.search(r"ꯗꯦ|ꯇꯦ|ꯂꯣꯏ|ꯂꯣꯢ|ꯒꯅꯨ|ꯀꯅꯨ|ꯅꯠꯇꯦ|ꯔꯣꯏ", text):
+    if _RE_MUST_NOT.search(source) and not _RE_PROHIB_MNI.search(text):
         return "possible reversed prohibition"
     if (
-        re.search(r"\bmust\b", source, re.IGNORECASE)
-        and not re.search(
-            r"\b(?:not|no|never|without|avoid|stop)\b", source, re.IGNORECASE
-        )
-        and re.search(r"(?:ꯌꯥꯗꯦ|ꯌꯥꯔꯣꯏ|ꯂꯣꯏꯗꯕꯅꯤ|ꯒꯅꯨ|ꯀꯅꯨ)[꯫.!]?$", text)
+        _RE_MUST.search(source)
+        and not _RE_NEG_STOP.search(source)
+        and _RE_REV_OBLIG_MNI.search(text)
     ):
         return "possible reversed obligation"
     if issue:
         return issue
-    if re.search(r"\bplease\b", source, re.IGNORECASE) and "ꯅꯍꯥꯛ" in text:
+    if _RE_PLEASE.search(source) and "ꯅꯍꯥꯛ" in text:
         return "verify level of formality"
-    if (
-        re.search(r"\b(?:got|get|getting) off (?:a|the) bus\b", source, re.IGNORECASE)
-        and "ꯀꯨꯝ" not in text
-    ):
+    if _RE_OFF_BUS.search(source) and "ꯀꯨꯝ" not in text:
         return "verify getting off the bus"
-    if re.search(
-        r"\bread(?:s|ing)?\b.*\baloud\b", source, re.IGNORECASE
-    ) and not re.search("ꯈꯣꯜ|ꯈꯣꯟꯖꯦꯜ", text):
+    if _RE_READ_ALOUD.search(source) and not _RE_ALOUD_MNI.search(text):
         return "verify reading aloud"
-    if (
-        re.search(r"\b(?:had|drank) (?:tea|coffee)\b", source, re.IGNORECASE)
-        and "ꯊꯛ" not in text
-    ):
+    if _RE_DRANK_TEA.search(source) and "ꯊꯛ" not in text:
         return "verify drinking"
-    for term, expected in [
-        (r"grandmother", r"[ꯏꯑꯃ]ꯕꯣꯛ"),
-        (r"grandfather", r"[ꯏꯃꯑ]ꯄꯨꯕꯣꯛ"),
-        (r"(?:elder|older) sister", r"[ꯏꯃꯑ]ꯆꯦ"),
-    ]:
-        if re.search(r"\b" + term + r"\b", source, re.IGNORECASE) and not re.search(
-            expected, text
-        ):
+    for term_re, expected_re in _FAMILY_CUES:
+        if term_re.search(source) and not expected_re.search(text):
             return "verify family relationship"
-    if (
-        re.search(r"\bwalk(?:ed|ing|s)?\b|\bon foot\b", source, re.IGNORECASE)
-        and "ꯈꯣꯡ" not in text
-    ):
+    if _RE_WALK.search(source) and "ꯈꯣꯡ" not in text:
         return "verify walking"
-    if (
-        re.search(r"\b(?:by bus|(?:take|took) (?:a|the) bus)\b", source, re.IGNORECASE)
-        and "ꯇꯣꯡ" not in text
-    ):
+    if _RE_BY_BUS.search(source) and "ꯇꯣꯡ" not in text:
         return "verify bus travel"
-    if re.search(
-        r"\b(?:sells?|sold|selling)\b", source, re.IGNORECASE
-    ) and not re.search("ꯌꯣ[ꯜꯟ]", text):
+    if _RE_SELL.search(source) and not _RE_SELL_MNI.search(text):
         return "verify selling"
-    if (
-        re.search(r"\b(?:buy|bought|buying)\b", source, re.IGNORECASE)
-        and "ꯂꯩ" not in text
-    ):
+    if _RE_BUY.search(source) and "ꯂꯩ" not in text:
         return "verify purchase"
     return ""
 
@@ -443,6 +436,16 @@ def finish_script(text):
     return _RE_APUN_FINISH.sub("꯭", text)
 
 
+_RE_CTX_LAKE = re.compile(r"\blake\b", re.IGNORECASE)
+_RE_CTX_SEA = re.compile(r"\b(?:sea|ocean|river|coast|beach|bay)\b", re.IGNORECASE)
+_RE_CTX_SHORE = re.compile(r"\bthe shore\b(?! of)", re.IGNORECASE)
+_RE_MNI_SHORE = re.compile("ꯁꯃꯨꯗ꯭ꯔ (?:ꯇꯣꯔꯕꯥꯟ|ꯈꯣꯡꯕꯥꯜ)")
+_RE_IMPHAL = re.compile(r"\bImphal\b", re.IGNORECASE)
+_RE_MNI_IMPHAL = re.compile("ꯏ[ꯝꯟ]ꯐꯣ?ꯜ")
+_RE_LOKTAK = re.compile(r"\bLoktak Lake\b", re.IGNORECASE)
+_RE_MNI_LOKTAK = re.compile("ꯂꯣꯛꯇꯥ?ꯛ ꯂꯦꯛ")
+
+
 class Context:
     """Short-lived geographical context, reset for each document."""
 
@@ -451,18 +454,18 @@ class Context:
 
     def apply(self, source, target, method):
         self.lake = max(self.lake - 1, 0)
-        if re.search(r"\blake\b", source, re.IGNORECASE):
+        if _RE_CTX_LAKE.search(source):
             self.lake = 8
-        if re.search(r"\b(?:sea|ocean|river|coast|beach|bay)\b", source, re.IGNORECASE):
+        if _RE_CTX_SEA.search(source):
             self.lake = 0
         if not method.startswith("IndicTrans2"):
             return target
-        if re.search(r"\bImphal\b", source, re.IGNORECASE):
-            target = re.sub("ꯏ[ꯝꯟ]ꯐꯣ?ꯜ", "ꯏꯝꯐꯥꯜ", target)
-        if re.search(r"\bLoktak Lake\b", source, re.IGNORECASE):
-            target = re.sub("ꯂꯣꯛꯇꯥ?ꯛ ꯂꯦꯛ", "ꯂꯣꯛꯇꯥꯛ ꯄꯥꯠ", target)
-        if self.lake and re.search(r"\bthe shore\b(?! of)", source, re.IGNORECASE):
-            target = re.sub("ꯁꯃꯨꯗ꯭ꯔ (?:ꯇꯣꯔꯕꯥꯟ|ꯈꯣꯡꯕꯥꯜ)", "ꯄꯥꯠ ꯃꯄꯥꯟ", target)
+        if _RE_IMPHAL.search(source):
+            target = _RE_MNI_IMPHAL.sub("ꯏꯝꯐꯥꯜ", target)
+        if _RE_LOKTAK.search(source):
+            target = _RE_MNI_LOKTAK.sub("ꯂꯣꯛꯇꯥꯛ ꯄꯥꯠ", target)
+        if self.lake and _RE_CTX_SHORE.search(source):
+            target = _RE_MNI_SHORE.sub("ꯄꯥꯠ ꯃꯄꯥꯟ", target)
         return target
 
 

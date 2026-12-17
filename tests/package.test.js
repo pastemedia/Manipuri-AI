@@ -12,11 +12,14 @@ const manifest = JSON.parse(fs.readFileSync(path.join(dist, "manifest.json"), "u
 const get = id => page.split('<script id="'+id+'" type="text/plain">')[1].split("</script>")[0];
 const bytes = id => Buffer.from(get(id), "base64");
 
+const vm = require("node:vm");
 test("assembled HTML has the expected hash and one self-contained set of model data", () => {
     assert.equal(crypto.createHash("sha256").update(page).digest("hex"), manifest.artifacts["Mayek.html"]);
     assert.ok(!page.includes("@@"));
     assert.equal(bytes("weights").length,manifest.model_bytes);
     assert.ok(manifest.embedded_base64_bytes <= 50000000);
+    const inlineJs = page.split("<script>")[1].split("</script>")[0];
+    new vm.Script(inlineJs);
 });
 test("native and wasm use the same weights, tokenizer, decoder and error handling", async () => {
     const instance = (await WebAssembly.instantiate(bytes("engine"))).instance.exports;

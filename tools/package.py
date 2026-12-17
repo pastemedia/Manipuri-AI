@@ -12,7 +12,7 @@ import zipfile
 
 OUT = Path("dist")
 WORK = Path(".work")
-VERSION = "0.1.0-beta.4"
+VERSION = "0.2.0-beta.2"
 BETA_MODEL = "7e669caa606007373899a13bf03473a2393c4ba39d7c14b3a104c7520fb4ef39"
 
 

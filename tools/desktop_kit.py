@@ -16,7 +16,7 @@ from mayekgraph.knowledge import seed
 from mayekgraph.store import Graph
 from reader_update import apply_update
 
-VERSION = "0.2.0-beta.1"
+VERSION = "0.2.0-beta.2"
 ROOT = Path(__file__).resolve().parents[1]
 
 TRAINING_FILES = (
@@ -32,6 +32,13 @@ TRAINING_FILES = (
     "phrasing.py",
     "reader_update.py",
     "registers.py",
+    "adapt_reader.py",
+    "rotary.py",
+    "train_genre.py",
+    "meaning_pairs.py",
+    "genre_data.py",
+    "personal.py",
+    "quality_eval.py",
     "requirements-document.txt",
     "mayekgraph/__init__.py",
     "mayekgraph/__main__.py",
@@ -119,7 +126,8 @@ Quick Start (Windows x64)
 4. Double-click "Mayek Desktop.cmd" anytime to launch the All-in-One offline app:
    - English -> Manipuri (Meitei Mayek & Bengali script) via IndicTrans2-200M
    - MayekGraph (20 verb roots / 108 forms / 22 senses) + MayekGrammar + Context Pack
-   - Bidirectional Meitei Mayek <-> Bengali script converter
+   - Bidirectional Meitei Mayek <-> Bengali + Phonetic Latin -> Mayek script converter
+   - MayekLearn Interactive AI Teacher (?tab=learn / Alt+5) with local 200M fine-tuning
    - Offline .txt document translator with .review.jsonl export
    - Local SQLite correction memory (instant recall, stays private on your PC)
 """

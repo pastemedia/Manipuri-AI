@@ -1,6 +1,6 @@
 import unittest
 
-from mayekscript import convert, detect_script, to_bengali, to_mayek
+from mayekscript import convert, detect_script, latin_to_mayek, to_bengali, to_mayek
 
 
 class MayekScriptTest(unittest.TestCase):
@@ -56,3 +56,33 @@ class MayekScriptTest(unittest.TestCase):
         self.assertEqual(convert("ময়েক"), convert("ময়েক"))
         with self.assertRaises(ValueError):
             convert("নং", {"নং": "wrong"})
+
+    def test_bengali_vocalic_r_matra(self):
+        self.assertEqual(to_mayek("বৃটিশ"), ("ꯕ꯭ꯔꯤꯇꯤꯁ", []))
+        self.assertEqual(to_mayek("পৃথিবী"), ("ꯄ꯭ꯔꯤꯊꯤꯕꯤ", []))
+        self.assertEqual(to_mayek("কৃষ্টি"), ("ꯀ꯭ꯔꯤꯁ꯭ꯇꯤ", []))
+
+    def test_latin_to_mayek_vectors(self):
+        for src, expected in [
+            ("meiteilon", "ꯃꯩꯇꯩꯂꯣꯟ"),
+            ("meitei mayek", "ꯃꯩꯇꯩ ꯃꯌꯦꯛ"),
+            ("imphaal", "ꯏꯝꯐꯥꯜ"),
+            ("kangleipaak", "ꯀꯪꯂꯩꯄꯥꯛ"),
+            ("eikhoigi", "ꯑꯩꯈꯣꯏꯒꯤ"),
+            ("khwaidagi", "ꯈ꯭ꯋꯥꯏꯗꯒꯤ"),
+            ("khurumjari", "ꯈꯨꯔꯨꯝꯖꯔꯤ"),
+            ("paatra", "ꯄꯥꯇ꯭ꯔ"),
+            ("baakya", "ꯕꯥꯀ꯭ꯌ"),
+            ("chakkouba", "ꯆꯛꯀꯧꯕ"),
+            ("chaakkouba", "ꯆꯥꯛꯀꯧꯕ"),
+            ("3.14", "꯳.꯱꯴"),
+            ("meiteilon.org", "ꯃꯩꯇꯩꯂꯣꯟ.ꯑꯣꯔꯒ"),
+            ("wait...", "ꯋꯥꯏꯠ..."),
+            ("eikhoigi. nanggi.", "ꯑꯩꯈꯣꯏꯒꯤ꯫ ꯅꯪꯒꯤ꯫"),
+        ]:
+            with self.subTest(src=src):
+                self.assertEqual(latin_to_mayek(src), expected)
+        self.assertEqual(latin_to_mayek("manipur 1992.", convert_digits=False), "ꯃꯅꯤꯄꯨꯔ 1992꯫")
+        self.assertEqual(latin_to_mayek("eikhoigi.", convert_period=False), "ꯑꯩꯈꯣꯏꯒꯤ.")
+        self.assertEqual(convert("khurumjari.", target="from-latin"), ("ꯈꯨꯔꯨꯝꯖꯔꯤ꯫", []))
+        self.assertEqual(convert("khurumjari.", target="auto"), ("ꯈꯨꯔꯨꯝꯖꯔꯤ꯫", []))

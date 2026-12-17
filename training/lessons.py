@@ -1,6 +1,7 @@
 """Translate locally using the Mayek everyday lessons decoder. No profile is loaded."""
 
 import argparse
+import os
 import re
 from pathlib import Path
 
@@ -160,7 +161,8 @@ class LessonReader(reader.Reader):
         )
         self.tok = MosesTokenizer("en")
         self.norm = MosesPunctNormalizer(lang="en")
-        self.engine = load_engine(folder, model, threads=2)
+        threads = min(3, max(1, (os.cpu_count() or 3) - 1))
+        self.engine = load_engine(folder, model, threads=threads)
         self.updated = self.engine
 
     @staticmethod

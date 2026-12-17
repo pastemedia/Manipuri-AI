@@ -106,6 +106,7 @@ class Graph:
             + ("?mode=rw" if create or write else "?mode=ro"),
             uri=True,
             timeout=0.25,
+            check_same_thread=bool(create or write),
         )
         self.db.row_factory = sqlite3.Row
         self.db.execute("PRAGMA foreign_keys=ON")

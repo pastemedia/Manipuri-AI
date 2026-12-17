@@ -4,67 +4,112 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'unsafe-inline'; worker-src blob:; font-src data:; img-src data:">
-<title>Mayek · English to Manipuri</title>
+<title>Mayek AI · Offline English to Manipuri</title>
 <style>
 @font-face{font-family:Mayek;src:url(data:font/ttf;base64,@@FONT@@)}
-:root{color-scheme:light;--ink:#142e32;--teal:#096758;--line:#d5dfdc;--muted:#52696a}
+:root{
+  color-scheme:dark;
+  --bg:#080d1a;
+  --surface:#0f172a;
+  --surface-alt:#131f38;
+  --line:#243352;
+  --ink:#f8fafc;
+  --ink-soft:#e2e8f0;
+  --muted:#cbd5e1;
+  --subtle:#94a3b8;
+  --teal:#14b8a6;
+  --teal-strong:#0d9488;
+  --teal-ink:#041f1c;
+}
 *{box-sizing:border-box}
-body{margin:0;background:#f4f6f1;color:var(--ink);font:16px/1.55 "Segoe UI",system-ui,sans-serif}
-main{width:min(1080px,92%);margin:auto;padding:32px 0}
-header, .row,.controls,.brand,.label,.examples{display:flex;align-items:center;gap:12px}
-header,.row,.controls{justify-content:space-between}
-.mark{font:600 28px/44px Mayek;text-align:center;background:var(--teal);color:white;width:44px;height:44px;border-radius:15px 15px 3px}
-.brand{font-size:24px;font-weight:680;letter-spacing:-.8px}
-#ready{font-size:13px;font-weight:600;color:var(--teal)}
+body{margin:0;background:radial-gradient(circle at 15% 0%,#0f2942 0%,var(--bg) 55%);color:var(--ink);font:16px/1.55 "Segoe UI",system-ui,-apple-system,sans-serif;min-height:100vh}
+main{width:min(1100px,93%);margin:auto;padding:24px 0 36px}
+header,.row,.controls,.brand,.label,.examples,.seg{display:flex;align-items:center;gap:10px}
+header,.row,.controls{justify-content:space-between;flex-wrap:wrap}
+.mark{font:700 26px/42px Mayek;text-align:center;background:linear-gradient(135deg,#14b8a6,#38bdf8);color:#04131a;width:42px;height:42px;border-radius:13px;box-shadow:0 4px 14px rgba(20,184,166,.28)}
+.brand{font-size:22px;font-weight:700;letter-spacing:-.5px;color:var(--ink)}
+.brand-sub{font-size:12px;font-weight:500;color:var(--subtle);display:block;letter-spacing:0}
+#ready{font-size:12.5px;font-weight:600;color:#5eead4;background:rgba(20,184,166,.14);border:1px solid rgba(94,234,212,.3);padding:5px 11px;border-radius:999px}
 #ready:before{content:"";background:currentColor;display:inline-block;width:7px;height:7px;margin-right:7px;border-radius:50%}
-h1{font:500 clamp(30px,5vw,52px)/1.12 Georgia,serif;letter-spacing:-1.5px;margin:48px 0 14px}
-.intro{font-size:15px;color:var(--muted);margin:0 0 25px}
-.grid{display:grid;grid-template-columns:1fr 1fr;gap:15px}
-.panel{min-width:0;display:flex;flex-direction:column;background:white;border:1px solid var(--line);border-radius:21px;overflow:hidden;box-shadow:0 5px 13px #18332b04}
-.panel:last-child{background:#e2efea;border-color:#d1e3da}
-.row{margin:0 22px;border-bottom:1px solid #22413a20;padding:13px 0;font-weight:650}
-.label small{font-size:13px;font-weight:400;color:var(--muted)}
-button{border:0;color:var(--teal);font-size:14px;line-height:1.45;font-family:inherit;font-weight:600;background:transparent;padding:10px 13px;border-radius:12px;cursor:pointer;min-height:42px}
-button:not(:disabled):hover{background:#0c645012}
-button:focus-visible,textarea:focus-visible{outline:2px solid #21927c;outline-offset:-3px}
-button:disabled{opacity:.5;cursor:default}
-#action{background:var(--teal);color:white;padding:12px 26px;font-size:16px}
-#action:not(:disabled):hover{background:#07493f}
-textarea,#result{font:19px/1.65 "Segoe UI",Mayek,sans-serif;background:transparent;min-width:0;width:100%;border:0;color:inherit;padding:20px 23px;resize:none;height:clamp(205px,33vh,390px);overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere}
-#result{font:22px/1.85 Mayek,"Segoe UI",sans-serif}
-#result:empty:before{content:"Your translation will appear here";font:17px/1.6 "Segoe UI",sans-serif;color:#56706b}
-.panel footer{margin-top:auto;padding:12px 23px 17px;font-size:13px;color:var(--muted)}
-.controls{margin:17px 0 10px}
-#status{font-size:14px;flex:1}
-progress{width:100%;height:5px;accent-color:var(--teal);border:0}
-.examples{flex-wrap:wrap;gap:8px;margin-top:28px;font-size:14px;color:var(--muted)}
-.examples button{background:white;border:1px solid var(--line);border-radius:24px;font-weight:500}
-details{font-size:13px;margin-top:30px;color:var(--muted);max-width:780px}
-summary{cursor:pointer}pre{white-space:pre-wrap;font-size:12px}
-.gap{background:#ffedd0;color:#7d4100}#toast{color:var(--teal);font-size:13px}
-@media(max-width:680px){
-main{padding:16px 0 24px}.grid{grid-template-columns:1fr;gap:10px}
-h1{font-size:31px;letter-spacing:-1px;margin:22px 0 8px}.intro{font-size:13px;margin-bottom:14px}
-.row{margin:0 15px;padding:3px 0}.panel footer{padding:6px 16px 12px;font-size:12px}
-textarea,#result{height:clamp(108px,18vh,190px);padding:11px 16px;font-size:17px}
-#result{font-size:19px}.controls{margin-top:13px;gap:6px}#action{padding:11px 18px}
-.examples{margin-top:14px}#status{font-size:13px}.brand{font-size:21px}
+h1{font:700 clamp(24px,4vw,36px)/1.18 "Segoe UI",system-ui,sans-serif;letter-spacing:-.8px;margin:22px 0 8px;color:var(--ink)}
+.intro{font-size:14.5px;color:var(--muted);margin:0 0 20px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.panel{min-width:0;display:flex;flex-direction:column;background:var(--surface);border:1px solid var(--line);border-radius:18px;overflow:hidden;box-shadow:0 10px 28px rgba(0,0,0,.35)}
+.panel:last-child{background:var(--surface-alt);border-color:#2a3f66}
+.row{margin:0 18px;border-bottom:1px solid var(--line);padding:11px 0;font-weight:650;color:var(--ink)}
+.label{flex-wrap:wrap}
+.label small{font-size:12.5px;font-weight:500;color:var(--muted)}
+.seg{background:#091022;border:1px solid var(--line);padding:3px;border-radius:10px;gap:3px}
+.seg button{min-height:30px;padding:4px 10px;font-size:12.5px;border-radius:7px;color:var(--muted)}
+.seg button.active{background:var(--teal);color:var(--teal-ink);font-weight:700}
+button{border:0;color:#5eead4;font-size:14px;line-height:1.4;font-family:inherit;font-weight:600;background:transparent;padding:8px 13px;border-radius:11px;cursor:pointer;min-height:40px}
+button:not(:disabled):hover{background:rgba(94,234,212,.12)}
+button:focus-visible,textarea:focus-visible{outline:2px solid #5eead4;outline-offset:-2px}
+button:disabled{opacity:.45;cursor:default}
+#action{background:var(--teal);color:var(--teal-ink);padding:11px 24px;font-size:15.5px;font-weight:700;box-shadow:0 4px 14px rgba(20,184,166,.28)}
+#action:not(:disabled):hover{background:#2dd4bf}
+textarea,#result{font:18px/1.65 "Segoe UI",Mayek,sans-serif;background:transparent;min-width:0;width:100%;border:0;color:var(--ink);padding:18px 20px;resize:none;height:clamp(190px,31vh,360px);overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere}
+textarea::placeholder{color:var(--subtle)}
+#result{font:21px/1.85 Mayek,"Nirmala UI","Segoe UI",sans-serif;color:var(--ink)}
+#result:empty:before{content:"Your Manipuri translation will appear here";font:16px/1.6 "Segoe UI",sans-serif;color:var(--subtle)}
+.panel footer{margin-top:auto;padding:10px 20px 14px;font-size:12.5px;color:var(--muted);border-top:1px solid rgba(36,51,82,.55)}
+.controls{margin:15px 0 9px}
+#status{font-size:13.5px;color:var(--muted);flex:1}
+progress{width:100%;height:6px;accent-color:var(--teal);border:0;border-radius:99px}
+.examples{flex-wrap:wrap;gap:8px;margin-top:18px;font-size:13.5px;color:var(--muted)}
+.examples button{background:var(--surface);color:var(--ink-soft);border:1px solid var(--line);border-radius:999px;font-weight:500;min-height:36px;padding:6px 13px}
+.examples button:not(:disabled):hover{border-color:#5eead4;background:#162443}
+.tool-box{margin-top:20px;background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:14px 18px}
+.tool-box summary{font-weight:650;color:var(--ink-soft);font-size:14.5px;cursor:pointer}
+.conv-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px}
+.conv-area{background:#091022;border:1px solid var(--line);border-radius:12px;color:var(--ink);font:17px/1.7 Mayek,"Nirmala UI","Segoe UI",sans-serif;padding:12px 14px;height:120px;width:100%;resize:vertical}
+details.credits{font-size:13px;margin-top:20px;color:var(--muted);background:rgba(15,23,42,.75);border:1px solid var(--line);border-radius:14px;padding:12px 16px}
+summary{cursor:pointer}
+pre{white-space:pre-wrap;font-size:12px;color:var(--muted)}
+.gap{background:#78350f;color:#fef3c7;padding:1px 5px;border-radius:5px}
+#toast{color:#5eead4;font-size:13px;font-weight:600}
+.attrib{margin-top:18px;padding-top:14px;border-top:1px solid var(--line);font-size:12.5px;color:var(--muted);display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px}
+.attrib strong{color:var(--ink)}
+@media(max-width:700px){
+  main{padding:14px 0 24px}
+  .grid,.conv-grid{grid-template-columns:1fr;gap:10px}
+  h1{font-size:24px;margin:14px 0 6px}
+  .intro{font-size:13px;margin-bottom:14px}
+  .row{margin:0 14px;padding:8px 0}
+  .panel footer{padding:8px 14px 11px;font-size:12px}
+  textarea,#result{height:clamp(130px,22vh,210px);padding:12px 14px;font-size:17px}
+  #result{font-size:19px}
+  #action{padding:10px 18px}
 }
 </style>
 </head>
 <body>
 <main>
-<header><div class="brand"><span class="mark" aria-hidden="true">ꯃ</span>Mayek</div><span id="ready">Loading locally</span></header>
+<header>
+  <div class="brand">
+    <span class="mark" aria-hidden="true">ꯃ</span>
+    <div>Mayek AI<span class="brand-sub">Offline English ↔ Manipuri · v0.2.0-beta.2</span></div>
+  </div>
+  <span id="ready">Loading locally</span>
+</header>
 <h1>English to Manipuri</h1>
-<p class="intro">Offline beta · Translations can change the meaning. Have a fluent speaker check the result.</p>
+<p class="intro">100% offline neural &amp; grammar translator · Instant Meitei Mayek &amp; Bengali script output.</p>
 <div class="grid">
 <section class="panel">
 <div class="row"><label for="source">English</label><button id="clear" disabled>Clear</button></div>
-<textarea id="source" placeholder="Type or paste English text" spellcheck="false" autocomplete="off" autocorrect="off" disabled></textarea>
+<textarea id="source" placeholder="Type or paste English text…" spellcheck="false" autocomplete="off" autocorrect="off" disabled></textarea>
 <footer id="count">0 words</footer>
 </section>
 <section class="panel">
-<div class="row"><div class="label">Manipuri <small>Meitei Mayek</small></div><button id="copy" disabled>Copy</button></div>
+<div class="row">
+  <div class="label">Manipuri
+    <div class="seg" role="group" aria-label="Output script">
+      <button type="button" id="scriptMayek" class="active">ꯃꯩꯇꯩ ꯃꯌꯦꯛ</button>
+      <button type="button" id="scriptBeng">বাংলা</button>
+    </div>
+  </div>
+  <button id="copy" disabled>Copy</button>
+</div>
 <div role="region" aria-label="Translation" id="result" tabindex="0" lang="mni-Mtei"></div>
 <footer id="methods">Results stay on this device</footer>
 </section>
@@ -76,12 +121,31 @@ textarea,#result{height:clamp(108px,18vh,190px);padding:11px 16px;font-size:17px
 <button disabled>Where are you?</button>
 <button disabled>Where is the public library?</button>
 <button disabled>What time does the sun set?</button></div>
-<details><summary>Privacy, model &amp; credits</summary>
-<p>Unfinished text and progress are kept in local app storage. Closing the app resumes translation on the next open. Stop pauses it. Clear removes the saved job. Completed work stays on screen until you leave. Copy it before closing.</p>
-<p>Beta 1 · Model @@VERSION@@ · trained from scratch in PyTorch. Exact matches use training sentences, ignoring case and optional final punctuation. A small set of location questions uses grammar rules. Other text uses experimental predictions. A highlighted […] marks an untranslated section. Check names, dates, numbers and negation carefully.</p>
-<p>Training pairs and matches adapted from AI4Bharat, Bharat Parallel Corpus Collection, BPCC-H-Daily and BPCC-H-Wiki. Jay Gala et al., IndicTrans2 (2023). https://huggingface.co/datasets/ai4bharat/BPCC · CC BY 4.0 · https://creativecommons.org/licenses/by/4.0/ · Filtered, normalized, segmented and quantized for this beta.</p>
+
+<details class="tool-box">
+  <summary>MayekScript · Offline Meitei Mayek ↔ Bengali Script Converter</summary>
+  <div class="conv-grid">
+    <div>
+      <textarea id="convIn" class="conv-area" placeholder="Paste Meitei Mayek (ꯃꯅꯤꯄꯨꯔ) or Bengali script (মণিপুর)…" spellcheck="false"></textarea>
+    </div>
+    <div>
+      <textarea id="convOut" class="conv-area" placeholder="Converted script appears instantly…" readonly></textarea>
+    </div>
+  </div>
+</details>
+
+<details class="credits"><summary>Privacy, model &amp; credits</summary>
+<p>Unfinished text and progress are kept in local app storage. Closing the app resumes translation on the next open. Stop pauses it. Clear removes the saved job. Zero network requests are ever made.</p>
+<p><strong>Author:</strong> SB LUWANG · <strong>Company:</strong> OMEGA OFFSET PRINTERS · <strong>Website:</strong> https://omegaoffsetprinters.in · <strong>Email:</strong> mail@omegaoffsetprinters.com · <strong>Phone:</strong> +91-9774991814</p>
+<p>v0.2.0-beta.2 · Model @@VERSION@@ · quantized Rust/WASM int8 offline decoder with bidirectional Meitei Mayek ↔ Bengali script support. A highlighted […] marks an untranslated section. Have a fluent speaker verify critical text.</p>
+<p>Training pairs and matches adapted from AI4Bharat, Bharat Parallel Corpus Collection, BPCC-H-Daily and BPCC-H-Wiki. Jay Gala et al., IndicTrans2 (2023). https://huggingface.co/datasets/ai4bharat/BPCC · CC BY 4.0 · https://creativecommons.org/licenses/by/4.0/</p>
 <details><summary>Noto Sans Meetei Mayek font license</summary><pre>@@LICENSE@@</pre></details>
 </details>
+
+<div class="attrib">
+  <span><strong>SB LUWANG</strong> · <strong>OMEGA OFFSET PRINTERS</strong></span>
+  <span>omegaoffsetprinters.in · mail@omegaoffsetprinters.com · +91-9774991814</span>
+</div>
 </main>
 <script id="worker" type="text/plain">@@WORKER@@</script>
 <script id="engine" type="text/plain">@@ENGINE@@</script>

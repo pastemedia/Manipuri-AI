@@ -139,7 +139,8 @@ def objective(model, batch, cut, kl):
     top = lp.gather(-1, ix)
     rest = (1 - top.exp().sum(-1)).clamp_min(1e-7)
     ce = -(prob * top).sum(-1) - (1 - prob.sum(-1)).clamp_min(0) * rest.log()
-    weights = torch.tensor([kl if r[0] == "practice" else 2.0 for r in batch])[:, None]
+    # ponytail: treat explicit human 'correction'/'workshop' rows as target supervision (kl), not frozen replay (2.0)
+    weights = torch.tensor([2.0 if r[0] == "replay" else kl for r in batch])[:, None]
     return (
         (((loss + weights * ce) / (1 + weights)) * valid)
         .sum(1)

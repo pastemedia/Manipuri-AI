@@ -404,7 +404,7 @@ def tune(
 
         rows = [row for row in rows if not verify(row["en"], row["mni"])]
     if not any(r["kind"] == "replay" for r in rows) or not any(
-        r["kind"] == "practice" for r in rows
+        r["kind"] in ("practice", "correction") for r in rows
     ):
         raise ValueError("Need both targeted data and general replay")
     blob = (PARENT / "model.bin").read_bytes()
@@ -445,7 +445,8 @@ def tune(
         tokens = [
             (kind, x, y) for (kind, _), (_, x, y) in zip(idx, tokens, strict=True)
         ]
-        if not {"practice", "replay"} <= {row[0] for row in idx}:
+        row_kinds = {row[0] for row in idx}
+        if "replay" not in row_kinds or not ({"practice", "correction"} & row_kinds):
             raise ValueError("Missing replay after tokenization")
         with torch.no_grad():
             cache = batches(model, tokens, cut)
@@ -485,10 +486,12 @@ def tune(
             list(params.values()), lr=lr, betas=(0.9, 0.98), weight_decay=0.01
         )
         losses = []
+        correction_boost = [r for r in cache if r[0] == "correction"]
         for _ in range(epochs):
+            epoch_cache = cache + correction_boost
             batches16 = []
-            for i in range(0, len(cache), 64):
-                part = cache[i : i + 64]
+            for i in range(0, len(epoch_cache), 64):
+                part = epoch_cache[i : i + 64]
                 rng.shuffle(part)
                 batches16.extend(part[j : j + 16] for j in range(0, len(part), 16))
             rng.shuffle(batches16)
