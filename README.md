@@ -1,25 +1,24 @@
-# Mayek AI · Offline English to Manipuri (Windows & Android)
+# Mayek AI · All-in-One 200M Offline English to Manipuri (Windows & Android)
 
 **Author:** SB LUWANG · **Company:** OMEGA OFFSET PRINTERS  
 **Website:** https://omegaoffsetprinters.in · **Email:** mail@omegaoffsetprinters.com · **Phone:** +91-9774991814
 
-## Download Mayek AI `v0.2.0-beta.2` (Windows & Android)
+## Download Mayek AI `v0.3.0-beta.1` · Full 200M Edition (Windows & Android)
 
-**[Open GitHub Release `v0.2.0-beta.2`](https://github.com/pastemedia/Manipuri-AI/releases/tag/v0.2.0-beta.2)**
+**[Open GitHub Release `v0.3.0-beta.1`](https://github.com/pastemedia/Manipuri-AI/releases/tag/v0.3.0-beta.1)**
 
-| Platform | Download | Description & Requirements |
+Every **Windows** and **Android** build in `v0.3.0-beta.1` now bundles our **full 18+18 layer `IndicTrans2-200M` neural engine (merged with our 30-domain + 122-lesson unified weights)**, **20,504 verified memory entries (including all 122 human-taught lessons)**, **MayekScript (`Meitei Mayek ↔ Bengali ↔ Phonetic Latin`)**, **Document Studio (`.txt`)**, **MayekGrammar checks**, and **MayekLearn & Personal Memory** — **100% offline**:
+
+| Platform | Download | What's Inside |
 |---|---|---|
-| **Windows (Standalone `.exe`)** | **[Mayek.exe](https://github.com/pastemedia/Manipuri-AI/releases/download/v0.2.0-beta.2/Mayek.exe)** | Zero-install single-file offline Windows app (`~15.9 MB`, Rust/WASM int8 engine, dark Studio UI, instant Meitei Mayek ↔ Bengali script toggle & converter). Requires Windows 10/11 x64 with Microsoft Edge. |
-| **Windows (All-in-One 200M Studio)** | **[Mayek-Desktop-v0.2.0-beta.2.zip](https://github.com/pastemedia/Manipuri-AI/releases/download/v0.2.0-beta.2/Mayek-Desktop-v0.2.0-beta.2.zip)** | Complete unified offline desktop suite (`~142 MB`): **IndicTrans2-200M** neural reader, **MayekGraph**, **MayekGrammar**, **Context Pack**, **MayekScript** (Meitei Mayek ↔ Bengali + Phonetic Latin → Mayek), **MayekLearn Interactive AI Teacher** with local 200M fine-tuning, `.txt` Document Studio, and local SQLite memory. Extract, run `Set up Mayek.cmd` once (Python 3.13 x64), then launch `Mayek Desktop.cmd`. |
-| **Android (8.0+ APK)** | **[Mayek-Android-v0.2.0-beta.2.apk](https://github.com/pastemedia/Manipuri-AI/releases/download/v0.2.0-beta.2/Mayek-Android-v0.2.0-beta.2.apk)** | Zero-permission 100% offline Android app (`~3.8 MB`, Android 8.0–15+, dark Studio UI, instant Meitei Mayek ↔ Bengali script switcher & offline script converter). |
-| **Browser (Single HTML)** | **[Mayek.html](https://github.com/pastemedia/Manipuri-AI/releases/download/v0.2.0-beta.2/Mayek.html)** | Self-contained single-file offline web app (`~10.8 MB`) with embedded font & quantized WASM weights. |
-| **Checksums** | **[SHA256SUMS.txt](https://github.com/pastemedia/Manipuri-AI/releases/download/v0.2.0-beta.2/SHA256SUMS.txt)** | SHA-256 digests for every `v0.2.0-beta.2` Windows, Android, and Web release artifact. |
+| **Windows (Single-File 200M `.exe`)** | **[Mayek.exe](https://github.com/pastemedia/Manipuri-AI/releases/download/v0.3.0-beta.1/Mayek.exe)** | Zero-install single-file offline **200M** Windows app (`158.8 MB`, zero Python needed): embedded `IndicTrans2-200M` (`MTK2` SIMD engine, `258 ms` warm decode), 20,504+ memory pairs, 4-tab dark Studio UI (**Translate 200M**, **Mayek ↔ বাংলা ↔ Latin**, **Document `.txt`**, **MayekLearn & Memory**). Requires Windows 10/11 x64 + Edge/Chrome. |
+| **Android (Offline 200M `.apk`)** | **[Mayek-Android-v0.3.0-beta.1.apk](https://github.com/pastemedia/Manipuri-AI/releases/download/v0.3.0-beta.1/Mayek-Android-v0.3.0-beta.1.apk)** | Zero-permission 100% offline **200M** Android app (`136.9 MB`, Android 8.0–15+, WebAssembly `simd128` zero-copy `MTK2` engine, 20,504+ memory pairs, all 4 Studio tabs, instant Meitei Mayek ↔ বাংলা ↔ Phonetic Latin, `.txt` translator, and on-device MayekLearn memory). |
+| **Windows (Full Python Power-Studio `.zip`)** | **[Mayek-Desktop-v0.3.0-beta.1.zip](https://github.com/pastemedia/Manipuri-AI/releases/download/v0.3.0-beta.1/Mayek-Desktop-v0.3.0-beta.1.zip)** | Complete workstation suite (`276.6 MB`): `IndicTrans2-200M` + **Champion 30-Domain + 122-Lesson `fiction.delta`** + **all 19 Specialist Domain 200M `.delta` profiles** (Medical, UPSC/Admin, Banking, Workplace, Oral, Courtesy, Hearth, etc., live-switchable in the UI) + pre-seeded **human lessons** in SQLite + **MayekGraph** + **Context Pack** + **live PyTorch 200M neural weight fine-tuning**. |
+| **Checksums** | **[SHA256SUMS.txt](https://github.com/pastemedia/Manipuri-AI/releases/download/v0.3.0-beta.1/SHA256SUMS.txt)** | SHA-256 digests for every `v0.3.0-beta.1` Windows and Android release artifact. |
 
-### What's New in `v0.2.0-beta.2`
-- **Redesigned High-Contrast Dark Studio UI** across **Windows (`Mayek Desktop.cmd` & `Mayek.exe`)**, **Android (`Mayek-Android-v0.2.0-beta.2.apk`)**, and **Browser (`Mayek.html`)** with 0 ms Meitei Mayek ↔ Bengali (`বাংলা`) output switching and an offline bidirectional script converter.
-- **MayekLearn Interactive AI Teacher (`?tab=learn` / `Alt+5`)**: 166 curated spoken, idiomatic, and cultural prompts with multi-script input and background 200M neural weight fine-tuning + fixed `"correction"` KL target supervision (`adapt_reader.py` / `learning.py`).
-- **Phonetic Latin → Meitei Mayek (`meiteilon/meitei-mayek` v0.2.0, `87/87` vectors)** and Bengali vocalic-r (`ৃ` → `꯭ꯔꯤ`) support in `training/mayekscript.py`.
-- **Engine Speed & Unrestricted Direct Translation**: Zero-disk in-memory CTranslate2 delta loading, background startup warmup, `512`-entry single-sentence LRU cache (`< 1 ms` warm hits), thread-safe read-only `MayekGraph` cache, and 100% unrestricted direct neural translation.
+### What's New in `v0.3.0-beta.1`
+- **Full 200M Neural Engine on Android & Standalone `Mayek.exe` (`MTK2`)**: Zero-copy 18+18 layer `IndicTrans2-200M` Rotary int8 decoder in pure Rust & WebAssembly `simd128` (`engine/src/rotary.rs`, `tools/export_200m.py`) with exact SentencePiece BPE tokenization — delivering bit-for-bit parity with desktop `CTranslate2` offline on Android phones and zero-Python Windows PCs.
+- **Everything Bundled Out of the Box**: Includes our champion 30-domain + 122-lesson unified 200M weights, 20,504 verified memory entries, all 19 specialist `.delta` domain models in the Desktop Power-Studio (with live in-RAM profile switching), 4-tab Studio UI on Android & `Mayek.exe`, bidirectional Meitei Mayek ↔ Bengali (`ৃ` ↔ `꯭ꯔꯤ`) + Phonetic Latin (`87/87` vectors), `.txt` Document Studio, and MayekLearn interactive teaching.
 
 ---
 

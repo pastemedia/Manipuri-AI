@@ -26,11 +26,21 @@ pub extern "C" fn process(mode: u32) -> usize {
     STATE.with_borrow_mut(|s| {
         let result = if mode == 0 {
             s.model = None;
-            Model::load(&s.data).map(|m| {
+            let raw = std::mem::take(&mut s.data);
+            Model::load_owned(raw).map(|m| {
                 let info = json!({"id":m.fingerprint});
                 s.model = Some(m);
                 info
             })
+        } else if mode == 3 {
+            std::str::from_utf8(&s.data)
+                .map_err(|_| "Invalid UTF-8")
+                .and_then(|pair| {
+                    let (en, mni) = pair.split_once('\t').ok_or("Expected tab-separated pair")?;
+                    let model = s.model.as_mut().ok_or("No model")?;
+                    model.save_memory(en, mni)?;
+                    Ok(json!({"saved": true}))
+                })
         } else {
             std::str::from_utf8(&s.data)
                 .map_err(|_| "Invalid UTF-8")

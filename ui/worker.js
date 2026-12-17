@@ -14,7 +14,8 @@ async function initialize(wasm, weights) {
 onmessage = async ({data}) => {
     try {
         if (data.wasm) postMessage(await initialize(data.wasm, data.weights));
-        else postMessage({ticket:data.ticket, ...call(1, encoder.encode(data.input))});
+        else if (data.teach) postMessage({teachTicket:data.teachTicket, ...call(3, encoder.encode(data.en + "\t" + data.mni))});
+        else postMessage({ticket:data.ticket, ...call(data.noMemory ? 2 : 1, encoder.encode(data.input))});
     } catch (_) {
         postMessage({fatal:true});
     }

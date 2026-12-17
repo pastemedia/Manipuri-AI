@@ -1,4 +1,4 @@
-"""Build offline clients. Run from the repository root after the wasm release build."""
+"""Build offline Windows, Android, and Web clients (supports compact MTK1 and 200M MTK2)."""
 import argparse
 import base64
 from hashlib import sha256
@@ -6,13 +6,14 @@ from html import escape
 import json
 import os
 from pathlib import Path
+import shutil
 import subprocess
 import tempfile
 import zipfile
 
 OUT = Path("dist")
 WORK = Path(".work")
-VERSION = "0.2.0-beta.2"
+VERSION = "0.3.0-beta.1"
 BETA_MODEL = "7e669caa606007373899a13bf03473a2393c4ba39d7c14b3a104c7520fb4ef39"
 
 
@@ -24,94 +25,190 @@ def run(*args, **kwargs):
     subprocess.run([str(a) for a in args], check=True, **kwargs)
 
 
+def is_external_mtk2(weights: bytes) -> bool:
+    return weights.startswith(b"MTK2")
+
+
 def html(weights, fingerprint):
-    if 4*((len(weights)+2)//3) > 50_000_000 or not weights.startswith(b"MTK1"):
-        raise ValueError("Invalid or oversized model")
+    mtk2 = is_external_mtk2(weights)
+    if not mtk2:
+        if 4 * ((len(weights) + 2) // 3) > 50_000_000 or not weights.startswith(b"MTK1"):
+            raise ValueError("Invalid or oversized MTK1 model")
+    elif len(weights) > 250_000_000:
+        raise ValueError("Oversized MTK2 model")
     wasm = Path("target/wasm32-unknown-unknown/release/mayek.wasm").read_bytes()
     markup = read("ui/index.html")
+    weights_tag = "EXTERNAL:model.bin" if mtk2 else base64.b64encode(weights).decode("ascii")
     for tag, value in {
-        "APP": read("ui/app.js"), "STORAGE": read("ui/storage.js"),
-        "SECTIONS": read("ui/sections.js"), "WORKER": read("ui/worker.js"),
-        "LICENSE": escape(read(WORK/"OFL.txt")), "HASH": fingerprint,
-        "VERSION": fingerprint[:12], "ENGINE": wasm,
-        "FONT": (WORK/"mayek.ttf").read_bytes(), "WEIGHTS": weights,
+        "APP": read("ui/app.js"),
+        "STORAGE": read("ui/storage.js"),
+        "SECTIONS": read("ui/sections.js"),
+        "WORKER": read("ui/worker.js"),
+        "LICENSE": escape(read(WORK / "OFL.txt")),
+        "HASH": fingerprint,
+        "VERSION": fingerprint[:12],
+        "ENGINE": wasm,
+        "FONT": (WORK / "mayek.ttf").read_bytes(),
+        "WEIGHTS": weights_tag,
     }.items():
         if isinstance(value, bytes):
             value = base64.b64encode(value).decode("ascii")
         markup = markup.replace("@@" + tag + "@@", value)
     if "@@" in markup:
         raise ValueError("Incomplete template")
-    return markup.encode()
+    return markup.encode("utf-8")
 
 
-def windows(page):
-    run("rustc", "--edition", "2021", "-O", "windows/launcher.rs", "-o",
-        OUT/"Mayek.exe", env=dict(os.environ, MAYEK_PAGE=str(page.resolve())))
+def windows(page, model_path):
+    run(
+        "rustc",
+        "--edition",
+        "2021",
+        "-O",
+        "windows/launcher.rs",
+        "-o",
+        OUT / "Mayek.exe",
+        env=dict(
+            os.environ,
+            MAYEK_PAGE=str(page.resolve()),
+            MAYEK_MODEL=str(model_path.resolve()),
+        ),
+    )
 
 
-def android(page, args, temp):
-    java, android_jar, tools = args.jdk/"bin", args.platform/"android.jar", args.tools
-    classes, assets = temp/"classes", temp/"assets"
+def android(page, model_path, mtk2, args, temp):
+    java, android_jar, tools = args.jdk / "bin", args.platform / "android.jar", args.tools
+    classes, assets = temp / "classes", temp / "assets"
     classes.mkdir()
     assets.mkdir()
-    (assets/"index.html").write_bytes(page.read_bytes())
-    run(java/"javac.exe", "-encoding", "UTF-8", "--release", "8",
-        "-classpath", android_jar, "-d", classes, "android/MainActivity.java")
-    run(java/"java.exe", "-cp", tools/"lib/d8.jar", "com.android.tools.r8.D8",
-        "--lib", android_jar, "--min-api", 26, "--output", temp, *classes.rglob("*.class"))
-    unsigned, aligned = temp/"unsigned.apk", temp/"aligned.apk"
-    run(tools/"aapt.exe", "package", "-f", "-M", "android/AndroidManifest.xml",
-        "-I", android_jar, "-A", assets, "-F", unsigned)
+    (assets / "index.html").write_bytes(page.read_bytes())
+    run(
+        java / "javac.exe",
+        "-encoding",
+        "UTF-8",
+        "--release",
+        "8",
+        "-classpath",
+        android_jar,
+        "-d",
+        classes,
+        "android/MainActivity.java",
+    )
+    run(
+        java / "java.exe",
+        "-cp",
+        tools / "lib/d8.jar",
+        "com.android.tools.r8.D8",
+        "--lib",
+        android_jar,
+        "--min-api",
+        26,
+        "--output",
+        temp,
+        *classes.rglob("*.class"),
+    )
+    unsigned, aligned = temp / "unsigned.apk", temp / "aligned.apk"
+    run(
+        tools / "aapt.exe",
+        "package",
+        "-f",
+        "-M",
+        "android/AndroidManifest.xml",
+        "-I",
+        android_jar,
+        "-A",
+        assets,
+        "-F",
+        unsigned,
+    )
     with zipfile.ZipFile(unsigned, "a", zipfile.ZIP_DEFLATED) as z:
-        z.write(temp/"classes.dex", "classes.dex")
-    run(tools/"zipalign.exe", "-f", "4", unsigned, aligned)
-    key = args.beta_keystore or WORK/"debug.keystore"
+        z.write(temp / "classes.dex", "classes.dex")
+        if mtk2:
+            z.write(model_path, "assets/model.bin")
+    run(tools / "zipalign.exe", "-f", "4", unsigned, aligned)
+    key = args.beta_keystore or WORK / "debug.keystore"
     if not args.beta_keystore and not key.exists():
-        run(java/"keytool.exe", "-genkeypair", "-alias", "pilot", "-keyalg", "RSA",
-            "-keysize", "2048", "-keystore", key, "-storepass", "android",
-            "-keypass", "android", "-validity", "3650", "-dname", "CN=Local Mayek Debug")
-    signer = [java/"java.exe", "-jar", tools/"lib/apksigner.jar"]
-    apk = OUT/("Mayek-beta.apk" if args.beta_keystore else "Mayek-debug.apk")
+        run(
+            java / "keytool.exe",
+            "-genkeypair",
+            "-alias",
+            "pilot",
+            "-keyalg",
+            "RSA",
+            "-keysize",
+            "2048",
+            "-keystore",
+            key,
+            "-storepass",
+            "android",
+            "-keypass",
+            "android",
+            "-validity",
+            "3650",
+            "-dname",
+            "CN=Local Mayek Debug",
+        )
+    signer = [java / "java.exe", "-jar", tools / "lib/apksigner.jar"]
+    apk = OUT / ("Mayek-beta.apk" if args.beta_keystore else "Mayek-debug.apk")
     password = "env:MAYEK_SIGN_PASS" if args.beta_keystore else "pass:android"
     run(*signer, "sign", "--ks", key, "--ks-pass", password, "--out", apk, aligned)
     run(*signer, "verify", "--verbose", apk)
-    run(tools/"zipalign.exe", "-c", "4", apk)
+    run(tools / "zipalign.exe", "-c", "4", apk)
     with zipfile.ZipFile(apk) as z:
         if z.read("assets/index.html") != page.read_bytes():
             raise ValueError("Android asset mismatch")
+        if mtk2 and z.getinfo("assets/model.bin").file_size != model_path.stat().st_size:
+            raise ValueError("Android 200M model.bin size mismatch")
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("model", type=Path)
-    parser.add_argument("--jdk", type=Path, default=WORK/"jdk-17.0.21.1+2")
-    parser.add_argument("--platform", type=Path, default=WORK/"android-35")
-    parser.add_argument("--tools", type=Path, default=WORK/"android-15")
+    parser.add_argument("--jdk", type=Path, default=WORK / "jdk-17.0.21.1+2")
+    parser.add_argument("--platform", type=Path, default=WORK / "android-35")
+    parser.add_argument("--tools", type=Path, default=WORK / "android-15")
     parser.add_argument("--web-only", action="store_true")
     parser.add_argument("--out", type=Path, default=OUT)
-    parser.add_argument("--beta-keystore", type=Path,
-                        help="Sign the reviewed beta with a private keystore and MAYEK_SIGN_PASS")
+    parser.add_argument(
+        "--beta-keystore",
+        type=Path,
+        help="Sign the reviewed beta with a private keystore and MAYEK_SIGN_PASS",
+    )
     args = parser.parse_args()
     OUT = args.out
     OUT.mkdir(exist_ok=True, parents=True)
     weights = args.model.read_bytes()
+    mtk2 = is_external_mtk2(weights)
     fingerprint = sha256(weights).hexdigest()
     if args.beta_keystore:
         if fingerprint != BETA_MODEL or args.web_only:
             parser.error("The signed beta needs the reviewed Round 4 package and both clients")
         if not args.beta_keystore.is_file() or not os.environ.get("MAYEK_SIGN_PASS"):
             parser.error("Set MAYEK_SIGN_PASS and supply the beta keystore")
-    page = OUT/"Mayek.html"
+    page = OUT / "Mayek.html"
     page.write_bytes(html(weights, fingerprint))
     artifacts = [page]
+    if mtk2:
+        ext_bin = OUT / "model.bin"
+        if args.model.resolve() != ext_bin.resolve():
+            shutil.copyfile(args.model, ext_bin)
+        artifacts.append(ext_bin)
     if not args.web_only:
-        windows(page)
+        windows(page, args.model)
         with tempfile.TemporaryDirectory(dir=WORK) as d:
-            android(page, args, Path(d))
-        artifacts += [OUT/"Mayek.exe", OUT/("Mayek-beta.apk" if args.beta_keystore else "Mayek-debug.apk")]
-    manifest = dict(version=VERSION, beta_signed=bool(args.beta_keystore),
-                    model_sha256=fingerprint, model_bytes=len(weights),
-                    embedded_base64_bytes=4*((len(weights)+2)//3),
-                    artifacts={p.name: sha256(p.read_bytes()).hexdigest() for p in artifacts})
-    (OUT/"manifest.json").write_text(json.dumps(manifest, indent=2), encoding="utf8")
+            android(page, args.model, mtk2, args, Path(d))
+        artifacts += [
+            OUT / "Mayek.exe",
+            OUT / ("Mayek-beta.apk" if args.beta_keystore else "Mayek-debug.apk"),
+        ]
+    manifest = dict(
+        version=VERSION,
+        engine="IndicTrans2-200M-MTK2" if mtk2 else "Round4-MTK1",
+        beta_signed=bool(args.beta_keystore),
+        model_sha256=fingerprint,
+        model_bytes=len(weights),
+        embedded_base64_bytes=0 if mtk2 else 4 * ((len(weights) + 2) // 3),
+        artifacts={p.name: sha256(p.read_bytes()).hexdigest() for p in artifacts},
+    )
+    (OUT / "manifest.json").write_text(json.dumps(manifest, indent=2), encoding="utf8")
     print(json.dumps(manifest, indent=2))

@@ -305,6 +305,7 @@ class DesktopEngine:
     ) -> None:
         self.reader_dir = reader_dir
         self.delta = delta
+        self._active_model = "champion" if (delta or (reader_dir / "fiction.delta").is_file()) else "base"
         self._reader = reader_instance
         self._lock = threading.Lock()
         self._graph_lock = threading.Lock()
@@ -355,7 +356,11 @@ class DesktopEngine:
             if self._reader is not None:
                 return self._reader  # type: ignore[return-value]
             active_delta = self.delta
-            if active_delta is None and (self.reader_dir / "fiction.delta").is_file():
+            if (
+                active_delta is None
+                and self._active_model != "base"
+                and (self.reader_dir / "fiction.delta").is_file()
+            ):
                 active_delta = self.reader_dir / "fiction.delta"
             threads = min(3, max(1, (os.cpu_count() or 3) - 1))
             if active_delta and active_delta.is_file():
@@ -381,17 +386,49 @@ class DesktopEngine:
                 self._reader = Reader(self.reader_dir)
             return self._reader  # type: ignore[return-value]
 
+    def _discover_deltas(self) -> dict[str, tuple[str, Path | None]]:
+        choices: dict[str, tuple[str, Path | None]] = {}
+        champ = self.reader_dir / "fiction.delta"
+        if champ.is_file():
+            choices["champion"] = ("Champion 200M (All Domains + 122 Lessons)", champ)
+        choices["base"] = ("Base IndicTrans2-200M", None)
+        for root in (Path("updates"), self.reader_dir.parent.parent / "updates", self.reader_dir.parent / "updates"):
+            if root.is_dir():
+                for sub in sorted(root.iterdir()):
+                    cand = sub / "candidate.delta"
+                    if sub.is_dir() and cand.is_file() and sub.name not in choices:
+                        label = "Specialist · " + sub.name.replace("-", " ").title()
+                        choices[sub.name] = (label, cand)
+        return choices
+
+    def select_model(self, key: str) -> dict[str, object]:
+        choices = self._discover_deltas()
+        if key not in choices:
+            raise ValueError(f"Unknown model profile: {key}")
+        _, delta_path = choices[key]
+        with self._lock:
+            self._active_model = key
+            self.delta = delta_path
+            self._reader = None
+        self.clear_cache()
+        if (self.reader_dir / "model.bin").is_file():
+            self._get_reader()
+        return self.status()
+
     def status(self) -> dict[str, object]:
+        choices = self._discover_deltas()
         return {
             "reader_ready": (self.reader_dir / "model.bin").is_file(),
             "reader_loaded": self._reader is not None,
             "delta_active": bool(
                 (self.delta and self.delta.is_file())
-                or (self.reader_dir / "fiction.delta").is_file()
+                or (self._active_model != "base" and (self.reader_dir / "fiction.delta").is_file())
             ),
+            "active_model": self._active_model,
+            "models": [{"id": k, "label": lbl} for k, (lbl, _) in choices.items()],
             "mayekgraph_ready": self.graph_path.is_file(),
             "context_pack_ready": self.context_pack is not None,
-            "memory_count": len(self.memory.list_items(limit=200)),
+            "memory_count": len(self.memory.list_items(limit=500)),
         }
 
     def translate_text(
@@ -1170,7 +1207,10 @@ footer.app-foot a:hover{{text-decoration:underline}}
       <div class="studio-bar">
         <div class="bar-side">
           <span class="lang-tag"><span class="lang-dot"></span> English · Source</span>
-          <div style="display:flex;gap:6px">
+          <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">
+            <select id="modelSelect" class="text-in" style="width:auto;max-width:250px;padding:5px 10px;font-size:12.5px" title="Switch 200M Domain Profile">
+              <option value="champion">Champion 200M (All Domains)</option>
+            </select>
             <button class="btn-ghost" id="btnPaste" title="Paste from clipboard">Paste</button>
             <button class="btn-ghost" id="btnClear" title="Clear input">Clear</button>
           </div>
@@ -2113,6 +2153,22 @@ function refreshStatus() {{
     if (typeof s.memory_count === 'number') {{
       document.getElementById('memCountBadge').textContent = String(s.memory_count);
     }}
+    const sel = document.getElementById('modelSelect');
+    if (sel && Array.isArray(s.models) && s.models.length) {{
+      const prev = sel.dataset.sig || '';
+      const sig = s.models.map(m => m.id).join(',');
+      if (sig !== prev) {{
+        sel.dataset.sig = sig;
+        sel.innerHTML = '';
+        s.models.forEach(m => {{
+          const opt = document.createElement('option');
+          opt.value = m.id;
+          opt.textContent = m.label;
+          sel.appendChild(opt);
+        }});
+      }}
+      if (s.active_model) sel.value = s.active_model;
+    }}
     if (s.reader_loaded && document.getElementById('txStatus').textContent.startsWith('Warming')) {{
       document.getElementById('txStatus').textContent = 'Offline neural model warm & ready.';
     }} else if (s.reader_ready && !s.reader_loaded) {{
@@ -2121,6 +2177,19 @@ function refreshStatus() {{
   }}).catch(() => {{}});
 }}
 refreshStatus();
+const modelSelEl = document.getElementById('modelSelect');
+if (modelSelEl) {{
+  modelSelEl.onchange = async () => {{
+    try {{
+      notify('Switching 200M profile to ' + modelSelEl.options[modelSelEl.selectedIndex].text + '...');
+      await api('/api/model', {{model: modelSelEl.value}});
+      refreshStatus();
+      if (enInput.value.trim()) doTranslate();
+    }} catch (err) {{
+      notify('Model switch error: ' + err.message);
+    }}
+  }};
+}}
 const initTab = new URLSearchParams(window.location.search).get('tab');
 if (initTab && document.getElementById('tab-' + initTab)) {{
   switchTab(initTab);
@@ -2228,6 +2297,8 @@ def make_server(engine: DesktopEngine, port: int = 0) -> tuple[ThreadingHTTPServ
                     self._send_json(HTTPStatus.OK, res)
                 elif self.path == "/api/learn/train":
                     self._send_json(HTTPStatus.OK, engine.start_background_train())
+                elif self.path == "/api/model":
+                    self._send_json(HTTPStatus.OK, engine.select_model(str(data.get("model", ""))))
                 else:
                     self._send_json(HTTPStatus.NOT_FOUND, {"error": "Not found"})
             except ValueError as e:

@@ -1,7 +1,7 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
-    package="org.pastemedia.mayek.beta" android:versionCode="3" android:versionName="0.2.0-beta.2">
+    package="org.pastemedia.mayek.beta" android:versionCode="4" android:versionName="0.3.0-beta.1">
     <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="35" />
-    <application android:label="Mayek AI" android:allowBackup="false" android:fullBackupContent="false"
+    <application android:label="Mayek AI 200M" android:largeHeap="true" android:allowBackup="false" android:fullBackupContent="false"
         android:usesCleartextTraffic="false" android:theme="@android:style/Theme.DeviceDefault.NoActionBar">
         <activity android:name="org.pastemedia.mayek.MainActivity" android:exported="true"
             android:windowSoftInputMode="adjustResize">

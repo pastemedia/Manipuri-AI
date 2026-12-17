@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'unsafe-inline'; worker-src blob:; font-src data:; img-src data:">
-<title>Mayek AI · Offline English to Manipuri</title>
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'unsafe-inline'; connect-src 'self' https://mayek.invalid; worker-src blob:; font-src data:; img-src data:">
+<title>Mayek AI Studio · 200M Offline English to Manipuri</title>
 <style>
 @font-face{font-family:Mayek;src:url(data:font/ttf;base64,@@FONT@@)}
 :root{
@@ -18,68 +18,72 @@
   --muted:#cbd5e1;
   --subtle:#94a3b8;
   --teal:#14b8a6;
-  --teal-strong:#0d9488;
   --teal-ink:#041f1c;
 }
 *{box-sizing:border-box}
-body{margin:0;background:radial-gradient(circle at 15% 0%,#0f2942 0%,var(--bg) 55%);color:var(--ink);font:16px/1.55 "Segoe UI",system-ui,-apple-system,sans-serif;min-height:100vh}
-main{width:min(1100px,93%);margin:auto;padding:24px 0 36px}
-header,.row,.controls,.brand,.label,.examples,.seg{display:flex;align-items:center;gap:10px}
+body{margin:0;background:radial-gradient(circle at 15% 0%,#0f2942 0%,var(--bg) 55%);color:var(--ink);font:15.5px/1.55 "Segoe UI",system-ui,-apple-system,sans-serif;min-height:100vh}
+main{width:min(1120px,94%);margin:auto;padding:20px 0 34px}
+header,.row,.controls,.brand,.label,.examples,.seg,.nav-tabs{display:flex;align-items:center;gap:10px}
 header,.row,.controls{justify-content:space-between;flex-wrap:wrap}
-.mark{font:700 26px/42px Mayek;text-align:center;background:linear-gradient(135deg,#14b8a6,#38bdf8);color:#04131a;width:42px;height:42px;border-radius:13px;box-shadow:0 4px 14px rgba(20,184,166,.28)}
-.brand{font-size:22px;font-weight:700;letter-spacing:-.5px;color:var(--ink)}
+.mark{font:700 25px/42px Mayek;text-align:center;background:linear-gradient(135deg,#14b8a6,#38bdf8);color:#04131a;width:42px;height:42px;border-radius:13px;box-shadow:0 4px 14px rgba(20,184,166,.28);flex-shrink:0}
+.brand{font-size:21px;font-weight:700;letter-spacing:-.4px;color:var(--ink)}
 .brand-sub{font-size:12px;font-weight:500;color:var(--subtle);display:block;letter-spacing:0}
-#ready{font-size:12.5px;font-weight:600;color:#5eead4;background:rgba(20,184,166,.14);border:1px solid rgba(94,234,212,.3);padding:5px 11px;border-radius:999px}
+#ready{font-size:12px;font-weight:650;color:#5eead4;background:rgba(20,184,166,.14);border:1px solid rgba(94,234,212,.3);padding:5px 11px;border-radius:999px}
 #ready:before{content:"";background:currentColor;display:inline-block;width:7px;height:7px;margin-right:7px;border-radius:50%}
-h1{font:700 clamp(24px,4vw,36px)/1.18 "Segoe UI",system-ui,sans-serif;letter-spacing:-.8px;margin:22px 0 8px;color:var(--ink)}
-.intro{font-size:14.5px;color:var(--muted);margin:0 0 20px}
+.nav-tabs{margin:16px 0 18px;background:#091022;border:1px solid var(--line);padding:4px;border-radius:14px;overflow-x:auto;gap:4px}
+.nav-tabs button{min-height:38px;padding:7px 14px;border-radius:10px;color:var(--muted);font-size:13.5px;white-space:nowrap;flex:1}
+.nav-tabs button.active{background:var(--teal);color:var(--teal-ink);font-weight:700}
+.tab-pane{display:none}
+.tab-pane.active{display:block}
 .grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
 .panel{min-width:0;display:flex;flex-direction:column;background:var(--surface);border:1px solid var(--line);border-radius:18px;overflow:hidden;box-shadow:0 10px 28px rgba(0,0,0,.35)}
-.panel:last-child{background:var(--surface-alt);border-color:#2a3f66}
-.row{margin:0 18px;border-bottom:1px solid var(--line);padding:11px 0;font-weight:650;color:var(--ink)}
+.panel.accent{background:var(--surface-alt);border-color:#2a3f66}
+.row{margin:0 18px;border-bottom:1px solid var(--line);padding:10px 0;font-weight:650;color:var(--ink)}
 .label{flex-wrap:wrap}
-.label small{font-size:12.5px;font-weight:500;color:var(--muted)}
 .seg{background:#091022;border:1px solid var(--line);padding:3px;border-radius:10px;gap:3px}
-.seg button{min-height:30px;padding:4px 10px;font-size:12.5px;border-radius:7px;color:var(--muted)}
+.seg button{min-height:29px;padding:3px 10px;font-size:12px;border-radius:7px;color:var(--muted)}
 .seg button.active{background:var(--teal);color:var(--teal-ink);font-weight:700}
-button{border:0;color:#5eead4;font-size:14px;line-height:1.4;font-family:inherit;font-weight:600;background:transparent;padding:8px 13px;border-radius:11px;cursor:pointer;min-height:40px}
+button{border:0;color:#5eead4;font-size:13.5px;line-height:1.4;font-family:inherit;font-weight:600;background:transparent;padding:7px 12px;border-radius:10px;cursor:pointer;min-height:38px}
 button:not(:disabled):hover{background:rgba(94,234,212,.12)}
-button:focus-visible,textarea:focus-visible{outline:2px solid #5eead4;outline-offset:-2px}
+button:focus-visible,textarea:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid #5eead4;outline-offset:-2px}
 button:disabled{opacity:.45;cursor:default}
-#action{background:var(--teal);color:var(--teal-ink);padding:11px 24px;font-size:15.5px;font-weight:700;box-shadow:0 4px 14px rgba(20,184,166,.28)}
-#action:not(:disabled):hover{background:#2dd4bf}
-textarea,#result{font:18px/1.65 "Segoe UI",Mayek,sans-serif;background:transparent;min-width:0;width:100%;border:0;color:var(--ink);padding:18px 20px;resize:none;height:clamp(190px,31vh,360px);overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere}
-textarea::placeholder{color:var(--subtle)}
-#result{font:21px/1.85 Mayek,"Nirmala UI","Segoe UI",sans-serif;color:var(--ink)}
-#result:empty:before{content:"Your Manipuri translation will appear here";font:16px/1.6 "Segoe UI",sans-serif;color:var(--subtle)}
-.panel footer{margin-top:auto;padding:10px 20px 14px;font-size:12.5px;color:var(--muted);border-top:1px solid rgba(36,51,82,.55)}
-.controls{margin:15px 0 9px}
+.btn-primary{background:var(--teal);color:var(--teal-ink);padding:10px 22px;font-size:15px;font-weight:700;box-shadow:0 4px 14px rgba(20,184,166,.28)}
+.btn-primary:not(:disabled):hover{background:#2dd4bf}
+.btn-ghost{background:#091022;border:1px solid var(--line);color:var(--ink-soft)}
+textarea,#result{font:17.5px/1.65 "Segoe UI",Mayek,sans-serif;background:transparent;min-width:0;width:100%;border:0;color:var(--ink);padding:16px 18px;resize:none;height:clamp(185px,30vh,340px);overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere}
+textarea::placeholder,input::placeholder{color:var(--subtle)}
+#result{font:20.5px/1.85 Mayek,"Nirmala UI","Segoe UI",sans-serif;color:var(--ink)}
+#result:empty:before{content:"Your 200M Manipuri translation will appear here";font:15.5px/1.6 "Segoe UI",sans-serif;color:var(--subtle)}
+.panel footer{margin-top:auto;padding:9px 18px 12px;font-size:12.5px;color:var(--muted);border-top:1px solid rgba(36,51,82,.55);display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px}
+.controls{margin:13px 0 8px}
 #status{font-size:13.5px;color:var(--muted);flex:1}
 progress{width:100%;height:6px;accent-color:var(--teal);border:0;border-radius:99px}
-.examples{flex-wrap:wrap;gap:8px;margin-top:18px;font-size:13.5px;color:var(--muted)}
-.examples button{background:var(--surface);color:var(--ink-soft);border:1px solid var(--line);border-radius:999px;font-weight:500;min-height:36px;padding:6px 13px}
+.examples{flex-wrap:wrap;gap:7px;margin-top:14px;font-size:13px;color:var(--muted)}
+.examples button{background:var(--surface);color:var(--ink-soft);border:1px solid var(--line);border-radius:999px;font-weight:500;min-height:34px;padding:5px 12px}
 .examples button:not(:disabled):hover{border-color:#5eead4;background:#162443}
-.tool-box{margin-top:20px;background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:14px 18px}
-.tool-box summary{font-weight:650;color:var(--ink-soft);font-size:14.5px;cursor:pointer}
-.conv-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px}
-.conv-area{background:#091022;border:1px solid var(--line);border-radius:12px;color:var(--ink);font:17px/1.7 Mayek,"Nirmala UI","Segoe UI",sans-serif;padding:12px 14px;height:120px;width:100%;resize:vertical}
-details.credits{font-size:13px;margin-top:20px;color:var(--muted);background:rgba(15,23,42,.75);border:1px solid var(--line);border-radius:14px;padding:12px 16px}
+.badge-warn{background:#78350f;color:#fef3c7;padding:2px 8px;border-radius:999px;font-size:11.5px;font-weight:600}
+.badge-ok{background:rgba(20,184,166,.16);color:#5eead4;padding:2px 8px;border-radius:999px;font-size:11.5px;font-weight:600}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:18px;margin-bottom:14px}
+.input-line,select{background:#091022;border:1px solid var(--line);border-radius:10px;color:var(--ink);font:15px/1.4 "Segoe UI",Mayek,sans-serif;padding:9px 12px;width:100%}
+.keybar{display:flex;flex-wrap:wrap;gap:5px;margin-top:10px}
+.keybar button{min-height:34px;min-width:34px;padding:4px 8px;background:#091022;border:1px solid var(--line);color:var(--ink);font:17px/1 Mayek,sans-serif;border-radius:8px}
+.mem-list{max-height:240px;overflow:auto;display:flex;flex-direction:column;gap:8px;margin-top:10px}
+.mem-item{background:#091022;border:1px solid var(--line);border-radius:11px;padding:10px 12px;display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+.mem-en{font-size:13.5px;color:var(--muted)}
+.mem-mni{font:17px/1.6 Mayek,"Nirmala UI",sans-serif;color:var(--ink)}
+details.credits{font-size:13px;margin-top:18px;color:var(--muted);background:rgba(15,23,42,.75);border:1px solid var(--line);border-radius:14px;padding:11px 16px}
 summary{cursor:pointer}
 pre{white-space:pre-wrap;font-size:12px;color:var(--muted)}
 .gap{background:#78350f;color:#fef3c7;padding:1px 5px;border-radius:5px}
 #toast{color:#5eead4;font-size:13px;font-weight:600}
-.attrib{margin-top:18px;padding-top:14px;border-top:1px solid var(--line);font-size:12.5px;color:var(--muted);display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px}
+.attrib{margin-top:16px;padding-top:13px;border-top:1px solid var(--line);font-size:12.5px;color:var(--muted);display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px}
 .attrib strong{color:var(--ink)}
-@media(max-width:700px){
-  main{padding:14px 0 24px}
-  .grid,.conv-grid{grid-template-columns:1fr;gap:10px}
-  h1{font-size:24px;margin:14px 0 6px}
-  .intro{font-size:13px;margin-bottom:14px}
+@media(max-width:720px){
+  main{padding:12px 0 24px}
+  .grid{grid-template-columns:1fr;gap:10px}
   .row{margin:0 14px;padding:8px 0}
-  .panel footer{padding:8px 14px 11px;font-size:12px}
-  textarea,#result{height:clamp(130px,22vh,210px);padding:12px 14px;font-size:17px}
+  textarea,#result{height:clamp(130px,22vh,210px);padding:12px 14px;font-size:16.5px}
   #result{font-size:19px}
-  #action{padding:10px 18px}
 }
 </style>
 </head>
@@ -88,57 +92,130 @@ pre{white-space:pre-wrap;font-size:12px;color:var(--muted)}
 <header>
   <div class="brand">
     <span class="mark" aria-hidden="true">ꯃ</span>
-    <div>Mayek AI<span class="brand-sub">Offline English ↔ Manipuri · v0.2.0-beta.2</span></div>
+    <div>Mayek AI Studio<span class="brand-sub">All-in-One 200M Offline · Windows &amp; Android · v0.3.0-beta.1</span></div>
   </div>
-  <span id="ready">Loading locally</span>
+  <span id="ready">Loading 200M locally</span>
 </header>
-<h1>English to Manipuri</h1>
-<p class="intro">100% offline neural &amp; grammar translator · Instant Meitei Mayek &amp; Bengali script output.</p>
-<div class="grid">
-<section class="panel">
-<div class="row"><label for="source">English</label><button id="clear" disabled>Clear</button></div>
-<textarea id="source" placeholder="Type or paste English text…" spellcheck="false" autocomplete="off" autocorrect="off" disabled></textarea>
-<footer id="count">0 words</footer>
+
+<nav class="nav-tabs" aria-label="Studio tools">
+  <button type="button" class="tab-btn active" data-tab="tx">Translate (200M)</button>
+  <button type="button" class="tab-btn" data-tab="script">Mayek ↔ বাংলা ↔ Latin</button>
+  <button type="button" class="tab-btn" data-tab="doc">Document (.txt)</button>
+  <button type="button" class="tab-btn" data-tab="learn">MayekLearn &amp; Memory</button>
+</nav>
+
+<section id="tab-tx" class="tab-pane active">
+  <div class="grid">
+    <section class="panel">
+      <div class="row"><label for="source">English</label><button id="clear" disabled>Clear</button></div>
+      <textarea id="source" placeholder="Type or paste English text (no length cap, 100% offline)…" spellcheck="false" autocomplete="off" autocorrect="off" disabled></textarea>
+      <footer><span id="count">0 words</span><span>Unrestricted · As-is translation</span></footer>
+    </section>
+    <section class="panel accent">
+      <div class="row">
+        <div class="label">Manipuri
+          <div class="seg" role="group" aria-label="Output script">
+            <button type="button" id="scriptMayek" class="active">ꯃꯩꯇꯩ ꯃꯌꯦꯛ</button>
+            <button type="button" id="scriptBeng">বাংলা</button>
+          </div>
+        </div>
+        <button id="copy" disabled>Copy</button>
+      </div>
+      <div role="region" aria-label="Translation" id="result" tabindex="0" lang="mni-Mtei"></div>
+      <footer><span id="methods">Results stay on this device</span><span id="grammarBadge"></span></footer>
+    </section>
+  </div>
+  <div class="controls"><div role="status" id="status">Preparing offline 200M neural engine…</div><button id="action" class="btn-primary" disabled>Translate →</button></div>
+  <progress id="progress" hidden value="0" max="1" aria-label="Text processed"></progress>
+  <span id="toast" role="status"></span>
+  <div class="examples">Try:
+    <button disabled>Where are you?</button>
+    <button disabled>Don't forget to lock the door before sleeping.</button>
+    <button disabled>My mother is cooking vegetables in the kitchen.</button>
+    <button disabled>They escaped by the skin of their teeth.</button>
+    <button disabled>Where is the public library?</button>
+  </div>
 </section>
-<section class="panel">
-<div class="row">
-  <div class="label">Manipuri
-    <div class="seg" role="group" aria-label="Output script">
-      <button type="button" id="scriptMayek" class="active">ꯃꯩꯇꯩ ꯃꯌꯦꯛ</button>
-      <button type="button" id="scriptBeng">বাংলা</button>
+
+<section id="tab-script" class="tab-pane">
+  <div class="grid">
+    <section class="panel">
+      <div class="row">
+        <label for="convIn">Source Script</label>
+        <select id="convMode" style="width:auto;padding:5px 10px;font-size:13px">
+          <option value="auto">Auto (Mayek ↔ বাংলা)</option>
+          <option value="to-bengali">Meitei Mayek → বাংলা</option>
+          <option value="to-mayek">বাংলা → Meitei Mayek</option>
+          <option value="from-latin">Phonetic Latin → Meitei Mayek</option>
+        </select>
+      </div>
+      <textarea id="convIn" placeholder="Type Meitei Mayek (ꯃꯅꯤꯄꯨꯔ), Bengali (মণিপুর), or Phonetic Latin (manipur)…" spellcheck="false"></textarea>
+      <footer><span id="convInfo">Instant offline script conversion</span><button type="button" id="convSwap">⇄ Swap</button></footer>
+    </section>
+    <section class="panel accent">
+      <div class="row"><span>Converted Output</span><button type="button" id="convCopy">Copy</button></div>
+      <textarea id="convOut" placeholder="Converted Manipuri script appears immediately…" readonly></textarea>
+      <footer><span>Supports Bengali vocalic-r (ৃ ↔ ꯭ꯔꯤ) &amp; Phonetic Latin v0.2.0</span></footer>
+    </section>
+  </div>
+</section>
+
+<section id="tab-doc" class="tab-pane">
+  <div class="card">
+    <div class="row" style="margin:0 0 12px;padding:0 0 10px">
+      <span>Offline Document Studio (.txt → Meitei Mayek &amp; Bengali)</span>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <input type="file" id="docFile" accept=".txt,text/plain" style="max-width:230px;font-size:13px;color:var(--muted)">
+        <button type="button" id="docRun" class="btn-primary" disabled>Translate File</button>
+      </div>
+    </div>
+    <progress id="docProg" hidden value="0" max="1" style="margin-bottom:10px"></progress>
+    <div id="docStatus" style="font-size:13px;color:var(--muted);margin-bottom:10px">Choose any plain-text (.txt) file to translate offline with the 200M engine.</div>
+    <textarea id="docOut" class="input-line" style="height:220px;font:17px/1.75 Mayek,'Nirmala UI',sans-serif" placeholder="Translated document output will appear here…" readonly></textarea>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">
+      <button type="button" id="docDlMayek" class="btn-ghost" disabled>Download .mayek.txt</button>
+      <button type="button" id="docDlBeng" class="btn-ghost" disabled>Download .bengali.txt</button>
+      <button type="button" id="docCopy" class="btn-ghost" disabled>Copy Document</button>
     </div>
   </div>
-  <button id="copy" disabled>Copy</button>
-</div>
-<div role="region" aria-label="Translation" id="result" tabindex="0" lang="mni-Mtei"></div>
-<footer id="methods">Results stay on this device</footer>
 </section>
-</div>
-<div class="controls"><div role="status" id="status">Preparing the model…</div><button id="action" disabled>Translate →</button></div>
-<progress id="progress" hidden value="0" max="1" aria-label="Text processed"></progress>
-<span id="toast" role="status"></span>
-<div class="examples">Try an example
-<button disabled>Where are you?</button>
-<button disabled>Where is the public library?</button>
-<button disabled>What time does the sun set?</button></div>
 
-<details class="tool-box">
-  <summary>MayekScript · Offline Meitei Mayek ↔ Bengali Script Converter</summary>
-  <div class="conv-grid">
-    <div>
-      <textarea id="convIn" class="conv-area" placeholder="Paste Meitei Mayek (ꯃꯅꯤꯄꯨꯔ) or Bengali script (মণিপুর)…" spellcheck="false"></textarea>
+<section id="tab-learn" class="tab-pane">
+  <div class="card">
+    <div class="row" style="margin:0 0 12px;padding:0 0 10px">
+      <span>MayekLearn · Teach Manipuri &amp; On-Device Memory</span>
+      <div style="display:flex;gap:6px">
+        <button type="button" id="learnNext" class="btn-ghost">Next Prompt →</button>
+      </div>
     </div>
-    <div>
-      <textarea id="convOut" class="conv-area" placeholder="Converted script appears instantly…" readonly></textarea>
+    <label for="learnEn" style="font-size:13px;color:var(--muted);display:block;margin-bottom:4px">English Sentence</label>
+    <input id="learnEn" class="input-line" placeholder="Type an English sentence or click Next Prompt…">
+    <div style="display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center;margin-top:10px">
+      <label for="learnMni" style="font-size:13px;color:var(--muted)">Your Manipuri Translation (Meitei Mayek or বাংলা auto-converts)</label>
+      <button type="button" id="learnDraft" style="font-size:12.5px;min-height:30px">Insert 200M Draft</button>
+    </div>
+    <textarea id="learnMni" class="input-line" style="height:92px;margin-top:4px;font:18.5px/1.7 Mayek,'Nirmala UI',sans-serif" placeholder="Type Manipuri in Meitei Mayek or বাংলা…"></textarea>
+    <input id="learnLatin" class="input-line" style="margin-top:8px;font-size:13.5px" placeholder="Optional Phonetic Latin helper (e.g. 'ei yumda chatli' → press Enter to insert ꯑꯩ ꯌꯨꯝꯗ ꯆꯠꯂꯤ)…">
+    <div class="keybar" id="mayekKeys" aria-label="Meitei Mayek keycaps"></div>
+    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-top:12px">
+      <span id="learnMsg" style="font-size:13px;color:#5eead4">20,504 built-in pairs (including 122 human lessons) + your custom on-device memory.</span>
+      <button type="button" id="learnSave" class="btn-primary">Save &amp; Teach</button>
     </div>
   </div>
-</details>
+  <div class="card">
+    <div class="row" style="margin:0 0 8px;padding:0 0 8px">
+      <span>Saved On-Device Custom Lessons (<span id="memCount">0</span>)</span>
+      <input id="memSearch" class="input-line" style="max-width:240px;padding:5px 10px;font-size:13px" placeholder="Filter custom memory…">
+    </div>
+    <div id="memList" class="mem-list"></div>
+  </div>
+</section>
 
-<details class="credits"><summary>Privacy, model &amp; credits</summary>
-<p>Unfinished text and progress are kept in local app storage. Closing the app resumes translation on the next open. Stop pauses it. Clear removes the saved job. Zero network requests are ever made.</p>
+<details class="credits"><summary>Privacy, 200M model &amp; credits</summary>
+<p>100% offline execution. Unfinished text, progress, and your taught MayekLearn sentences stay in local device storage (IndexedDB). Zero network requests are ever transmitted to the internet.</p>
 <p><strong>Author:</strong> SB LUWANG · <strong>Company:</strong> OMEGA OFFSET PRINTERS · <strong>Website:</strong> https://omegaoffsetprinters.in · <strong>Email:</strong> mail@omegaoffsetprinters.com · <strong>Phone:</strong> +91-9774991814</p>
-<p>v0.2.0-beta.2 · Model @@VERSION@@ · quantized Rust/WASM int8 offline decoder with bidirectional Meitei Mayek ↔ Bengali script support. A highlighted […] marks an untranslated section. Have a fluent speaker verify critical text.</p>
-<p>Training pairs and matches adapted from AI4Bharat, Bharat Parallel Corpus Collection, BPCC-H-Daily and BPCC-H-Wiki. Jay Gala et al., IndicTrans2 (2023). https://huggingface.co/datasets/ai4bharat/BPCC · CC BY 4.0 · https://creativecommons.org/licenses/by/4.0/</p>
+<p>v0.3.0-beta.1 · Model @@VERSION@@ · 18+18 layer int8 IndicTrans2-200M + MayekGraph/MayekLearn unified checkpoint + 20,504 verified memory entries + bidirectional Meitei Mayek ↔ Bengali ↔ Phonetic Latin support.</p>
+<p>Base corpus &amp; architecture adapted from AI4Bharat BPCC (CC BY 4.0) and Jay Gala et al., IndicTrans2 (2023). Phonetic transliteration compatible with meiteilon/meitei-mayek v0.2.0 (Apache-2.0).</p>
 <details><summary>Noto Sans Meetei Mayek font license</summary><pre>@@LICENSE@@</pre></details>
 </details>
 

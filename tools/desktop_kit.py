@@ -1,22 +1,29 @@
-"""Assemble the clean All-in-One Mayek Desktop Windows release ZIP with SHA256SUMS.
+"""Assemble the complete All-in-One Mayek AI Studio Windows release ZIP with SHA256SUMS.
 
-Excludes personal data and any copyrighted local dictionaries/news/books.
+Bundles:
+- Full IndicTrans2-200M base reader + active champion fiction.delta (30 domains + 122 lessons)
+- All 19 specialist domain .delta readers in updates/
+- Pre-seeded 122 human-taught lessons in .work/personal/desktop_memory.sqlite
+- MayekGraph SQLite database + WordNet/MAGPIE/PropBank Context Pack + Noto Sans Meetei Mayek font
+- MayekScript (Mayek <-> Bengali <-> Phonetic Latin) + MayekLearn interactive AI teacher & trainer
 """
 
 from __future__ import annotations
 
 import argparse
+import json
+import sqlite3
 import tempfile
 from hashlib import sha256
 from pathlib import Path
 from zipfile import ZIP_DEFLATED, ZipFile
 
+from mayek_desktop import MemoryStore
 from mayekgraph.context_pack import FILES as CONTEXT_FILES, NOTICES as CONTEXT_NOTICES, ContextPack
 from mayekgraph.knowledge import seed
 from mayekgraph.store import Graph
-from reader_update import apply_update
 
-VERSION = "0.2.0-beta.2"
+VERSION = "0.3.0-beta.1"
 ROOT = Path(__file__).resolve().parents[1]
 
 TRAINING_FILES = (
@@ -62,7 +69,14 @@ ROOT_FILES = (
 )
 
 
-def build(output: Path, reader_dir: Path, delta: Path | None, context_dir: Path | None) -> dict[str, object]:
+def build(
+    output: Path,
+    reader_dir: Path,
+    delta: Path | None,
+    context_dir: Path | None,
+    memory_src: Path | None = None,
+    include_updates: bool = True,
+) -> dict[str, object]:
     output.parent.mkdir(parents=True, exist_ok=True)
     if output.exists():
         output.unlink()
@@ -85,33 +99,62 @@ def build(output: Path, reader_dir: Path, delta: Path | None, context_dir: Path 
         for rel in TRAINING_FILES:
             add("training/" + rel, (ROOT / "training" / rel).read_bytes())
 
-        # Seed a clean MayekGraph SQLite database (no personal data)
+        # Seed MayekGraph SQLite database
         db = Path(scratch) / "mayekgraph.sqlite"
         with Graph(db, create=True) as g:
             seed(g)
         add(".work/mayekgraph.sqlite", db.read_bytes())
 
-        # Bundle Noto Sans Meetei Mayek font if present
-        for asset in ("mayek.ttf", "OFL.txt"):
+        # Bundle Noto Sans Meetei Mayek font & target SentencePiece model if present
+        for asset in ("mayek.ttf", "OFL.txt", "model.TGT"):
             p = ROOT / ".work" / asset
             if p.is_file():
                 add(".work/" + asset, p.read_bytes())
 
-        # Bundle verified public Context Pack (WordNet 3.0 + MAGPIE + PropBank)
+        # Bundle verified Context Pack (WordNet 3.0 + MAGPIE + PropBank)
         if context_dir and (context_dir / "manifest.json").is_file():
             ContextPack.load(context_dir)
             for name in ("manifest.json", *CONTEXT_FILES, *CONTEXT_NOTICES):
                 add(".work/context/" + name, (context_dir / name).read_bytes())
 
-        # Bundle clean IndicTrans2-200M reader (pre-merging public CC-BY-4.0 BPCC delta if given)
-        for name in ("source_vocabulary.json", "target_vocabulary.json", "config.json", "model.SRC"):
+        # Bundle IndicTrans2-200M base reader + active champion fiction.delta (keeps base intact for hot-swapping!)
+        for name in ("source_vocabulary.json", "target_vocabulary.json", "config.json", "model.SRC", "model.bin"):
             add(".work/reader/" + name, (reader_dir / name).read_bytes())
-        model_blob = (reader_dir / "model.bin").read_bytes()
-        if delta and delta.is_file():
-            model_blob = apply_update(model_blob, delta.read_bytes())
-        add(".work/reader/model.bin", model_blob)
+        active_delta = delta if (delta and delta.is_file()) else (reader_dir / "fiction.delta")
+        if active_delta.is_file():
+            add(".work/reader/fiction.delta", active_delta.read_bytes())
 
-        readme = f"""Mayek AI · All-in-One Offline Desktop (v{VERSION})
+        # Bundle all 19 specialist domain .delta checkpoints in updates/
+        specialist_count = 0
+        updates_dir = ROOT / "updates"
+        if include_updates and updates_dir.is_dir():
+            for sub in sorted(updates_dir.iterdir()):
+                cand = sub / "candidate.delta"
+                if sub.is_dir() and cand.is_file():
+                    add(f"updates/{sub.name}/candidate.delta", cand.read_bytes())
+                    for meta in ("evaluation.json", "SHA256SUMS", "README.md"):
+                        mp = sub / meta
+                        if mp.is_file():
+                            add(f"updates/{sub.name}/{meta}", mp.read_bytes())
+                    specialist_count += 1
+
+        # Pre-seed clean SQLite Personal Memory with all 122 human-taught Manipuri lessons
+        taught_count = 0
+        src_mem = memory_src or (ROOT / ".work" / "personal" / "desktop_memory.sqlite")
+        if src_mem.is_file():
+            clean_mem_path = Path(scratch) / "desktop_memory.sqlite"
+            ms = MemoryStore(clean_mem_path)
+            con = sqlite3.connect(str(src_mem))
+            try:
+                for en, mni in con.execute("SELECT en, mni FROM memory ORDER BY updated ASC"):
+                    ms.save(str(en), str(mni))
+                    taught_count += 1
+            finally:
+                con.close()
+                ms.close()
+            add(".work/personal/desktop_memory.sqlite", clean_mem_path.read_bytes())
+
+        readme = f"""Mayek AI Studio · All-in-One 200M Offline Desktop (v{VERSION})
 
 Author:  SB LUWANG
 Company: OMEGA OFFSET PRINTERS
@@ -119,17 +162,20 @@ Website: https://omegaoffsetprinters.in
 Email:   mail@omegaoffsetprinters.com
 Phone:   +91-9774991814
 
+What Is Included Out of the Box
+- IndicTrans2-200M base model + Champion 30-Domain + 122-Lesson delta (.work/reader/fiction.delta)
+- {specialist_count} Specialist Domain 200M .delta profiles (Medical, UPSC/Admin, Banking, Workplace, Oral, Courtesy, Hearth, etc.) switchable live in the UI
+- {taught_count} Human-taught Manipuri sentences & proverbs pre-loaded in .work/personal/desktop_memory.sqlite
+- MayekGraph (20 verb roots / 108 forms / 22 senses) + MayekGrammar + WordNet/MAGPIE/PropBank Context Pack
+- Bidirectional Meitei Mayek <-> Bengali + Phonetic Latin -> Mayek script converter
+- MayekLearn Interactive AI Teacher (?tab=learn / Alt+5) with local 200M neural fine-tuning
+- Offline .txt Document Studio with .mayek.txt and .review.jsonl export
+
 Quick Start (Windows x64)
-1. Extract this archive into a new writable folder (keep .work inside).
+1. Extract this archive into a writable folder (keep .work and updates inside).
 2. Install Python 3.13 x64 with the Windows Python launcher.
-3. Run "Set up Mayek.cmd" once online to install dependencies into .venv.
-4. Double-click "Mayek Desktop.cmd" anytime to launch the All-in-One offline app:
-   - English -> Manipuri (Meitei Mayek & Bengali script) via IndicTrans2-200M
-   - MayekGraph (20 verb roots / 108 forms / 22 senses) + MayekGrammar + Context Pack
-   - Bidirectional Meitei Mayek <-> Bengali + Phonetic Latin -> Mayek script converter
-   - MayekLearn Interactive AI Teacher (?tab=learn / Alt+5) with local 200M fine-tuning
-   - Offline .txt document translator with .review.jsonl export
-   - Local SQLite correction memory (instant recall, stays private on your PC)
+3. Run "Set up Mayek.cmd" once online to install Python dependencies into .venv.
+4. Double-click "Mayek Desktop.cmd" anytime to launch Mayek AI Studio 100% offline.
 """
         add("README-DESKTOP.txt", readme.encode("utf-8"))
         add("SHA256SUMS.txt", ("\n".join(hashes) + "\n").encode("utf-8"))
@@ -140,19 +186,28 @@ Quick Start (Windows x64)
         "bytes": output.stat().st_size,
         "sha256": sha256(output.read_bytes()).hexdigest(),
         "files": len(hashes),
+        "specialist_deltas": specialist_count,
+        "preloaded_lessons": taught_count,
     }
 
 
 def main() -> None:
-    import json
-
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("output", type=Path)
     ap.add_argument("--reader", type=Path, default=ROOT / ".work" / "reader")
-    ap.add_argument("--delta", type=Path, default=None)
+    ap.add_argument("--delta", type=Path, default=ROOT / ".work" / "reader" / "fiction.delta")
     ap.add_argument("--context-pack", type=Path, default=ROOT / ".work" / "context")
+    ap.add_argument("--memory", type=Path, default=ROOT / ".work" / "personal" / "desktop_memory.sqlite")
+    ap.add_argument("--no-updates", action="store_true")
     args = ap.parse_args()
-    info = build(args.output, args.reader, args.delta, args.context_pack)
+    info = build(
+        args.output,
+        args.reader,
+        args.delta,
+        args.context_pack,
+        memory_src=args.memory,
+        include_updates=not args.no_updates,
+    )
     print(json.dumps(info, indent=2))
 
 

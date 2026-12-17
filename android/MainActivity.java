@@ -27,7 +27,8 @@ public final class MainActivity extends Activity {
         WebSettings s = app.getSettings();
         s.setAllowFileAccess(false);
         s.setAllowContentAccess(false);
-        s.setBlockNetworkLoads(true);
+        // AndroidManifest has NO INTERNET permission (OS-enforced offline); allow local intercept of model.bin.
+        s.setBlockNetworkLoads(false);
         s.setJavaScriptEnabled(true);
         s.setDomStorageEnabled(true);
         app.setImportantForAutofill(WebView.IMPORTANT_FOR_AUTOFILL_NO_EXCLUDE_DESCENDANTS);
@@ -49,12 +50,18 @@ public final class MainActivity extends Activity {
                 return true;
             }
             @Override public WebResourceResponse shouldInterceptRequest(WebView v, WebResourceRequest req) {
-                if (req.isForMainFrame() && ORIGIN.equals(req.getUrl().toString())) {
+                String url = req.getUrl().toString();
+                if (ORIGIN.equals(url) || (ORIGIN + "index.html").equals(url)) {
                     try {
                         return new WebResourceResponse("text/html", "utf-8", getAssets().open("index.html"));
                     } catch (IOException ignored) { }
                 }
-                return new WebResourceResponse("text/plain", "utf-8", null);
+                if ((ORIGIN + "model.bin").equals(url)) {
+                    try {
+                        return new WebResourceResponse("application/octet-stream", null, getAssets().open("model.bin"));
+                    } catch (IOException ignored) { }
+                }
+                return new WebResourceResponse("text/plain", "utf-8", 404, "Offline", null, null);
             }
         });
         app.loadUrl(ORIGIN);

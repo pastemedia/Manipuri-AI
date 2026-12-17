@@ -1,7 +1,8 @@
 //! CPU-only translation core, shared between the desktop and phone.
-pub const MAX_ASSETS: usize = 50_000_000;
+pub const MAX_ASSETS: usize = 250_000_000;
 
 mod net;
+pub mod rotary;
 #[cfg(target_arch = "wasm32")]
 mod wasm;
 
@@ -20,11 +21,20 @@ struct Header {
     memory: HashMap<String, String>,
 }
 
-pub struct Model {
+struct Mtk1Model {
     header: Header,
     net: net::Net,
     vocab: HashMap<String, usize>,
     longest: usize,
+}
+
+enum Inner {
+    Mtk1(Box<Mtk1Model>),
+    Mtk2(Box<rotary::RotaryModel>),
+}
+
+pub struct Model {
+    inner: Inner,
     pub fingerprint: String,
 }
 
@@ -115,7 +125,32 @@ fn mayek(text: &str) -> bool {
 
 impl Model {
     pub fn load(bytes: &[u8]) -> Result<Self, &'static str> {
-        if bytes.len() > MAX_ASSETS || bytes.len() < 8 || &bytes[..4] != b"MTK1" {
+        if bytes.len() > MAX_ASSETS || bytes.len() < 8 {
+            return Err("Invalid model");
+        }
+        if &bytes[..4] == b"MTK2" {
+            return Self::load_owned(bytes.to_vec());
+        }
+        Self::load_mtk1(bytes)
+    }
+
+    pub fn load_owned(bytes: Vec<u8>) -> Result<Self, &'static str> {
+        if bytes.len() > MAX_ASSETS || bytes.len() < 8 {
+            return Err("Invalid model");
+        }
+        if &bytes[..4] == b"MTK2" {
+            let m = rotary::RotaryModel::load_owned(bytes)?;
+            let fingerprint = m.fingerprint.clone();
+            return Ok(Self {
+                inner: Inner::Mtk2(Box::new(m)),
+                fingerprint,
+            });
+        }
+        Self::load_mtk1(&bytes)
+    }
+
+    fn load_mtk1(bytes: &[u8]) -> Result<Self, &'static str> {
+        if bytes.len() > 50_000_000 || bytes.len() < 8 || &bytes[..4] != b"MTK1" {
             return Err("Invalid model");
         }
         let n = u32::from_le_bytes(bytes[4..8].try_into().unwrap()) as usize;
@@ -142,13 +177,42 @@ impl Model {
             .map(|(i, s)| (s.clone(), i))
             .collect();
         Ok(Self {
-            header: h,
-            net,
-            vocab,
-            longest,
+            inner: Inner::Mtk1(Box::new(Mtk1Model {
+                header: h,
+                net,
+                vocab,
+                longest,
+            })),
             fingerprint: format!("{:x}", Sha256::digest(bytes)),
         })
     }
+
+    pub fn save_memory(&mut self, en: &str, mni: &str) -> Result<(), &'static str> {
+        let key = normalize(en);
+        let val = mni.trim().to_string();
+        if key.is_empty() || val.is_empty() {
+            return Err("Empty memory pair");
+        }
+        match &mut self.inner {
+            Inner::Mtk1(m) => {
+                m.header.memory.insert(key, val);
+            }
+            Inner::Mtk2(m) => {
+                m.save_memory(key, val);
+            }
+        }
+        Ok(())
+    }
+
+    pub fn translate(&self, input: &str, use_memory: bool) -> Result<Output, &'static str> {
+        match &self.inner {
+            Inner::Mtk1(m) => m.translate(input, use_memory),
+            Inner::Mtk2(m) => m.translate(input, use_memory),
+        }
+    }
+}
+
+impl Mtk1Model {
     fn encode(&self, text: &str) -> Result<Vec<usize>, &'static str> {
         let mut ids = vec![];
         let mut buf = String::from("▁");

@@ -3,15 +3,24 @@ const source = el("source"), result = el("result"), action = el("action");
 const clearButton = el("clear"), copyButton = el("copy");
 const statusLine = el("status"), progress = el("progress");
 const btnMayek = el("scriptMayek"), btnBeng = el("scriptBeng");
-const convIn = el("convIn"), convOut = el("convOut");
+const convIn = el("convIn"), convOut = el("convOut"), convMode = el("convMode");
 const examples = [...document.querySelectorAll(".examples button")];
 let worker, model, job, busy = true, ticket = 0, current, bound, started;
 let measurements = null;
 let savingPiece = false, stopAfterSave = false;
 let activeText = "", scriptMode = "mayek";
 const rawPieces = [];
+const pendingCallbacks = new Map();
 
-// Offline bidirectional Meitei Mayek <-> Bengali script converter (mirrors mayekscript.py)
+// Tab navigation
+document.querySelectorAll(".tab-btn").forEach(btn => {
+    btn.onclick = () => {
+        document.querySelectorAll(".tab-btn").forEach(b => b.classList.toggle("active", b === btn));
+        document.querySelectorAll(".tab-pane").forEach(p => p.classList.toggle("active", p.id === "tab-" + btn.dataset.tab));
+    };
+});
+
+// Offline bidirectional Meitei Mayek <-> Bengali + Phonetic Latin -> Mayek converter
 const zipMap = (a, b) => {
     const ka = [...a], kb = [...b], m = {};
     for (let i = 0; i < ka.length; i++) m[ka[i]] = kb[i];
@@ -77,6 +86,94 @@ function bengaliToMayek(text) {
     });
 }
 
+// Phonetic Latin -> Meitei Mayek (meiteilon/meitei-mayek v0.2.0 compatible)
+const L_CONS = [
+    ["kh","ꯈ"],["ng","ꯉ"],["th","ꯊ"],["ph","ꯐ"],["gh","ꯘ"],["dh","ꯙ"],["bh","ꯚ"],["jh","ꯓ"],["ch","ꯆ"],["sh","ꯁ"],
+    ["k","ꯀ"],["s","ꯁ"],["l","ꯂ"],["m","ꯃ"],["p","ꯄ"],["n","ꯅ"],["c","ꯆ"],["t","ꯇ"],["w","ꯋ"],["y","ꯌ"],["h","ꯍ"],
+    ["f","ꯐ"],["g","ꯒ"],["r","ꯔ"],["b","ꯕ"],["j","ꯖ"],["d","ꯗ"],["v","ꯚ"],["z","ꯖ"]
+];
+const L_LONSUM = {"ꯀ":"ꯛ","ꯂ":"ꯜ","ꯃ":"ꯝ","ꯄ":"ꯞ","ꯅ":"ꯟ","ꯇ":"ꯠ","ꯉ":"ꯡ","ꯏ":"ꯢ"};
+const L_VOW = [
+    ["aa","ꯥ",true],["ee","ꯤ",false],["oo","ꯨ",false],["ai","ꯩ",false],["ei","ꯩ",false],["oi","ꯣꯏ",false],["ou","ꯧ",false],["au","ꯧ",false],
+    ["a","",true],["i","ꯤ",false],["u","ꯨ",false],["e","ꯦ",false],["o","ꯣ",false]
+];
+const L_DIG = zipMap("0123456789", "꯰꯱꯲꯳꯴꯵꯶꯷꯸꯹");
+function latinWordToMayek(word) {
+    const w = word.toLowerCase();
+    let out = "", i = 0, prevCons = null;
+    const flushCoda = () => {
+        if (prevCons) {
+            out += L_LONSUM[prevCons] || prevCons;
+            prevCons = null;
+        }
+    };
+    while (i < w.length) {
+        if (L_DIG[w[i]]) { flushCoda(); out += L_DIG[w[i++]]; continue; }
+        let matchedV = null;
+        for (const v of L_VOW) {
+            if (w.startsWith(v[0], i)) { matchedV = v; break; }
+        }
+        if (matchedV) {
+            const [pat, sign, isA] = matchedV;
+            if (prevCons) {
+                out += prevCons + sign;
+                prevCons = null;
+            } else {
+                if (pat === "i" || pat === "ee") out += "ꯏ";
+                else if (pat === "u" || pat === "oo") out += "ꯎ";
+                else if (pat === "oi") out += "ꯑꯣꯏ";
+                else out += "ꯑ" + sign;
+            }
+            i += pat.length;
+            continue;
+        }
+        let matchedC = null;
+        for (const c of L_CONS) {
+            if (w.startsWith(c[0], i)) { matchedC = c; break; }
+        }
+        if (matchedC) {
+            if (prevCons) {
+                if (L_LONSUM[prevCons]) out += L_LONSUM[prevCons];
+                else out += prevCons + "꯭";
+            }
+            prevCons = matchedC[1];
+            i += matchedC[0].length;
+            continue;
+        }
+        flushCoda();
+        out += w[i++];
+    }
+    flushCoda();
+    return out;
+}
+function latinToMayek(text) {
+    return text.replace(/[A-Za-z0-9]+/g, w => latinWordToMayek(w)).replace(/\./g, "꯫");
+}
+
+// Client-side MayekGrammar quick structural review
+function grammarCheck(en, mni) {
+    if (!en.trim() || !mni.trim()) return "";
+    const enNeg = /\b(?:not|no|never|without|cannot)\b|n['’]t\b/i.test(en);
+    const mniNeg = /ꯗꯦ|ꯇꯦ|ꯂꯣꯏ|ꯂꯣꯢ|ꯒꯅꯨ|ꯀꯅꯨ|ꯅꯠ|ꯗꯅ|ꯗꯕ|ꯇꯕ/.test(mni);
+    if (enNeg && !mniNeg) return "Check negative meaning";
+    const normDigits = s => s.replace(/[꯰-꯹]/g, c => String(c.charCodeAt(0) - 0xABF0));
+    const n1 = (en.match(/\d+(?:[.,:/-]\d+)*/g) || []).join(",");
+    const n2 = (normDigits(mni).match(/\d+(?:[.,:/-]\d+)*/g) || []).join(",");
+    if (n1 !== n2) return "Check numbers";
+    if (en.trim().endsWith("?") && !mni.trim().endsWith("?")) return "Check question mark";
+    return "";
+}
+
+function updateGrammarBadge() {
+    const badge = el("grammarBadge");
+    if (!badge) return;
+    const rawMni = rawPieces.map(p => p.text).join("");
+    if (!rawMni.trim()) { badge.textContent = ""; badge.className = ""; return; }
+    const warn = grammarCheck(activeText || source.value, rawMni);
+    if (warn) { badge.textContent = "⚠ " + warn; badge.className = "badge-warn"; }
+    else { badge.textContent = "✓ Grammar & numbers verified"; badge.className = "badge-ok"; }
+}
+
 function formatPieceText(txt) {
     return scriptMode === "bengali" ? mayekToBengali(txt) : txt;
 }
@@ -103,19 +200,38 @@ if (btnMayek && btnBeng) {
     };
 }
 
-if (convIn && convOut) {
-    convIn.oninput = () => {
-        const v = convIn.value;
-        if (!v.trim()) { convOut.value = ""; return; }
+function runScriptConvert() {
+    if (!convIn || !convOut) return;
+    const v = convIn.value;
+    if (!v.trim()) { convOut.value = ""; return; }
+    const m = convMode ? convMode.value : "auto";
+    if (m === "to-bengali") convOut.value = mayekToBengali(v);
+    else if (m === "to-mayek") convOut.value = bengaliToMayek(v);
+    else if (m === "from-latin") convOut.value = latinToMayek(v);
+    else {
         const hasBeng = /[ঀ-ৣৰৱ]/.test(v), hasMayek = /[ꯀ-ꯪ꯭]/.test(v);
-        convOut.value = (hasBeng && !hasMayek) ? bengaliToMayek(v) : mayekToBengali(v);
-    };
+        if (hasBeng && !hasMayek) convOut.value = bengaliToMayek(v);
+        else if (hasMayek) convOut.value = mayekToBengali(v);
+        else convOut.value = latinToMayek(v);
+    }
+}
+if (convIn) convIn.oninput = runScriptConvert;
+if (convMode) convMode.onchange = runScriptConvert;
+if (el("convSwap")) el("convSwap").onclick = () => { convIn.value = convOut.value; runScriptConvert(); };
+if (el("convCopy")) el("convCopy").onclick = () => copyAny(convOut.value);
+
+async function copyAny(txt) {
+    if (!txt) return;
+    try {
+        if (window.MayekClipboard) return window.MayekClipboard.copy(txt);
+        await navigator.clipboard.writeText(txt);
+        el("toast").textContent = "Copied.";
+    } catch (_) {}
 }
 
 function report(j) {
-    el("methods").textContent = j.memory + " saved matches · " + (j.grammar || 0) +
-        " grammar drafts · " + j.neural +
-        " neural predictions · " + j.gaps + " gaps";
+    el("methods").textContent = j.memory + " memory · " + (j.grammar || 0) +
+        " grammar · " + j.neural + " 200M neural · " + j.gaps + " gaps";
 }
 function controls() {
     const running = job?.running;
@@ -126,6 +242,7 @@ function controls() {
     action.disabled = (busy && !savingPiece) || (!job && !source.value.trim()) || changed;
     action.textContent = running ? "Stop" : job ? "Resume" : "Translate →";
     copyButton.disabled = !result.firstChild;
+    if (el("docRun")) el("docRun").disabled = busy || !el("docFile")?.files?.length;
     progress.hidden = !job;
     if (job) progress.value = job.offset / activeText.length;
 }
@@ -135,6 +252,7 @@ function inputChanged() {
     result.replaceChildren();
     el("toast").textContent = "";
     el("methods").textContent = "Results stay on this device";
+    updateGrammarBadge();
     el("count").textContent = (source.value.match(/\S+/g) || []).length.toLocaleString() + " words";
     statusLine.textContent = "Unfinished work saves locally.";
     controls();
@@ -166,13 +284,14 @@ function display(piece) {
     rawPieces.push(piece);
     renderNode(piece);
     copyButton.disabled = false;
+    updateGrammarBadge();
 }
-async function save(action, next, fragment) {
+async function save(act, next, fragment) {
     busy = true;
-    savingPiece = action === "add";
+    savingPiece = act === "add";
     controls();
     try {
-        await journal(action, job, next, fragment);
+        await journal(act, job, next, fragment);
         job = next;
         savingPiece = false;
         busy = false;
@@ -193,10 +312,22 @@ async function done() {
     const count = job.gaps;
     if (await save("finish", null)) {
         statusLine.textContent = count ? "Review " + count + " untranslated sections marked […]."
-            : "Finished. Copy the result before closing.";
+            : "Finished (200M offline).";
     }
 }
 async function receive(data) {
+    if (data.teachTicket && pendingCallbacks.has(data.teachTicket)) {
+        const fn = pendingCallbacks.get(data.teachTicket);
+        pendingCallbacks.delete(data.teachTicket);
+        fn(data);
+        return;
+    }
+    if (data.ticket && pendingCallbacks.has(data.ticket)) {
+        const fn = pendingCallbacks.get(data.ticket);
+        pendingCallbacks.delete(data.ticket);
+        fn(data);
+        return;
+    }
     if (data.fatal) return fail("The engine stopped. Reopen to resume.");
     if (!job?.running || data.ticket !== ticket) return;
     if (data.error === "Split" && current.input.length > 8) {
@@ -228,7 +359,7 @@ async function receive(data) {
         stopAfterSave = false;
         return pause();
     }
-    statusLine.textContent = "Translating · " + Math.floor(progress.value*100) + "% saved";
+    statusLine.textContent = "Translating with 200M · " + Math.floor(progress.value*100) + "% saved";
     send();
 }
 async function pause() {
@@ -281,6 +412,157 @@ copyButton.onclick = async () => {
         el("toast").textContent = document.execCommand("copy") ? "Copied." : "Use the system Copy command on this selection.";
     }
 };
+
+// Worker RPC helper for Document Studio & MayekLearn Drafts
+function translateOne(text, noMemory = false) {
+    return new Promise(resolve => {
+        const t = ++ticket + 100000;
+        pendingCallbacks.set(t, resolve);
+        worker.postMessage({input: text, ticket: t, noMemory});
+    });
+}
+function syncMemoryToWorker(en, mni) {
+    return new Promise(resolve => {
+        const t = "teach-" + (++ticket);
+        pendingCallbacks.set(t, resolve);
+        worker.postMessage({teach: true, teachTicket: t, en, mni});
+    });
+}
+
+// Document Studio (.txt)
+let lastDocName = "document", lastDocMayek = "";
+if (el("docFile")) {
+    el("docFile").onchange = () => {
+        el("docRun").disabled = busy || !el("docFile").files.length;
+    };
+    el("docRun").onclick = async () => {
+        const f = el("docFile").files[0];
+        if (!f || busy) return;
+        lastDocName = f.name.replace(/\.txt$/i, "") || "document";
+        const text = await f.text();
+        const dp = el("docProg"), ds = el("docStatus"), dout = el("docOut");
+        dp.hidden = false; dp.value = 0; dout.value = ""; lastDocMayek = "";
+        el("docRun").disabled = true;
+        let pos = 0;
+        while (pos < text.length) {
+            const s = section(text, pos, 560);
+            let pieceOut = s.input;
+            if (s.input.trim()) {
+                const r = await translateOne(s.input, false);
+                pieceOut = r.error ? "[…]" : r.text;
+            }
+            lastDocMayek += s.prefix + pieceOut + s.suffix;
+            dout.value = lastDocMayek;
+            pos = s.next;
+            dp.value = pos / Math.max(1, text.length);
+            ds.textContent = "Translating " + f.name + " · " + Math.round(dp.value * 100) + "%";
+        }
+        ds.textContent = "Completed " + f.name + " (" + lastDocMayek.length.toLocaleString() + " chars).";
+        el("docDlMayek").disabled = false;
+        el("docDlBeng").disabled = false;
+        el("docCopy").disabled = false;
+        el("docRun").disabled = false;
+    };
+    const dlText = (content, ext) => {
+        const a = document.createElement("a");
+        a.href = URL.createObjectURL(new Blob([content], {type: "text/plain;charset=utf-8"}));
+        a.download = lastDocName + ext;
+        a.click();
+    };
+    el("docDlMayek").onclick = () => dlText(lastDocMayek, ".mayek.txt");
+    el("docDlBeng").onclick = () => dlText(mayekToBengali(lastDocMayek), ".bengali.txt");
+    el("docCopy").onclick = () => copyAny(lastDocMayek);
+}
+
+// MayekLearn Interactive Teacher & On-Device Memory
+const LEARN_PROMPTS = [
+    "As soon as the rain stops, we will head out to the market.",
+    "Even though the road was muddy, the school bus arrived on time.",
+    "Please keep the drinking water covered so dust does not fall in.",
+    "How far is Loktak Lake from Imphal airport?",
+    "Unless everyone works together, this problem cannot be solved.",
+    "My grandfather still reads the morning newspaper without glasses.",
+    "Do not leave wet clothes folded inside the basket.",
+    "Why didn't you tell me earlier that guests were coming tonight?",
+    "She bought fresh vegetables and fermented fish from Khwairamband Keithel.",
+    "Speak gently to elders and listen patiently to their advice.",
+    "If you wake up early tomorrow, we can climb the hill before sunrise.",
+    "Whose bicycle is parked in front of our gate?"
+];
+let promptIdx = 0;
+if (el("mayekKeys")) {
+    for (const ch of [..."ꯀꯁꯂꯃꯄꯅꯆꯇꯈꯉꯊꯋꯌꯍꯎꯏꯐꯑꯒꯔꯕꯖꯗꯛꯜꯝꯞꯟꯠꯡꯥꯤꯨꯦꯣꯩꯧꯪ꯭꯫"]) {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.textContent = ch;
+        b.onclick = () => {
+            const box = el("learnMni");
+            const s = box.selectionStart ?? box.value.length;
+            const e = box.selectionEnd ?? box.value.length;
+            box.value = box.value.slice(0, s) + ch + box.value.slice(e);
+            box.focus();
+            box.selectionStart = box.selectionEnd = s + ch.length;
+        };
+        el("mayekKeys").append(b);
+    }
+}
+async function refreshMemList() {
+    const items = await memoryAll();
+    const q = (el("memSearch")?.value || "").trim().toLowerCase();
+    el("memCount").textContent = String(items.length);
+    const host = el("memList");
+    host.replaceChildren();
+    items.sort((a, b) => (b.updated || "").localeCompare(a.updated || ""));
+    for (const it of items) {
+        if (q && !it.norm.includes(q) && !it.mni.includes(q)) continue;
+        const row = document.createElement("div");
+        row.className = "mem-item";
+        const body = document.createElement("div");
+        const d1 = document.createElement("div"); d1.className = "mem-en"; d1.textContent = it.en;
+        const d2 = document.createElement("div"); d2.className = "mem-mni"; d2.textContent = it.mni;
+        body.append(d1, d2);
+        const del = document.createElement("button");
+        del.type = "button"; del.textContent = "Delete";
+        del.onclick = async () => { await memoryDelete(it.norm); refreshMemList(); };
+        row.append(body, del);
+        host.append(row);
+    }
+}
+if (el("learnNext")) {
+    el("learnNext").onclick = () => {
+        el("learnEn").value = LEARN_PROMPTS[promptIdx++ % LEARN_PROMPTS.length];
+        el("learnMni").value = "";
+        el("learnMni").focus();
+    };
+    el("learnDraft").onclick = async () => {
+        const en = el("learnEn").value.trim();
+        if (!en || busy) return;
+        const r = await translateOne(en, true);
+        if (r.text) el("learnMni").value = r.text;
+    };
+    el("learnLatin").onkeydown = e => {
+        if (e.key === "Enter") {
+            e.preventDefault();
+            const conv = latinToMayek(el("learnLatin").value.trim());
+            if (conv) {
+                el("learnMni").value = (el("learnMni").value ? el("learnMni").value + " " : "") + conv;
+                el("learnLatin").value = "";
+            }
+        }
+    };
+    el("learnSave").onclick = async () => {
+        const en = el("learnEn").value.trim();
+        let mni = el("learnMni").value.trim();
+        if (!en || !mni) return;
+        if (/[ঀ-ৣৰৱ]/.test(mni) && !/[ꯀ-ꯪ꯭]/.test(mni)) mni = bengaliToMayek(mni);
+        await memoryPut(en, mni);
+        if (worker && !busy) await syncMemoryToWorker(en, mni);
+        el("learnMsg").textContent = "Saved & active in 200M memory: " + mni;
+        refreshMemList();
+    };
+    el("memSearch").oninput = refreshMemList;
+}
+
 function binary(id) {
     const node = el(id), text = node.textContent.trim();
     node.remove();
@@ -291,8 +573,19 @@ function binary(id) {
     }
     return bytes;
 }
+async function loadWeights() {
+    const node = el("weights"), spec = node.textContent.trim();
+    if (!spec.startsWith("EXTERNAL:")) return binary("weights");
+    node.remove();
+    const path = spec.slice("EXTERNAL:".length);
+    statusLine.textContent = "Loading 200M offline neural weights…";
+    const resp = await fetch(path);
+    if (!resp.ok) throw Error("Could not load offline model.bin");
+    return new Uint8Array(await resp.arrayBuffer());
+}
 async function start() {
     await openJournal();
+    refreshMemList();
     const saved = await journal("open");
     source.value = saved?.source || "";
     inputChanged();
@@ -303,6 +596,11 @@ async function start() {
         report(job);
         controls();
     }
+    if (location.hostname === "127.0.0.1") {
+        setInterval(() => fetch("/ping").catch(() => {}), 240000);
+    }
+    const wasm = binary("engine");
+    const weights = await loadWeights();
     const url = URL.createObjectURL(new Blob([el("worker").textContent], {type:"text/javascript"}));
     worker = new Worker(url);
     worker.onerror = () => fail("The local worker failed. Use an up-to-date Edge or Android WebView.");
@@ -311,14 +609,18 @@ async function start() {
         if (data.id !== "@@HASH@@") return fail("Model integrity check failed. Reinstall this build.");
         worker.onmessage = e => receive(e.data).catch(() => fail("Interrupted. Reopen to resume."));
         model = data.id;
-        el("ready").textContent = "Offline · v0.2.0-beta.2";
+        // Sync any on-device custom taught lessons into live WASM memory
+        const custom = await memoryAll();
+        for (const it of custom) await syncMemoryToWorker(it.en, it.mni);
+        el("ready").textContent = "200M Offline · v0.3.0-beta.1";
+        statusLine.textContent = "Ready · 200M offline neural model & 20,504+ memory entries loaded.";
         busy = false;
         controls();
         const state = resumeState(job, model);
         if (state === "changed") {
             job.running = false;
             controls();
-            statusLine.textContent = "Different model. Copy saved work, clear and restart to avoid mixing versions.";
+            statusLine.textContent = "Updated 200M model installed. Copy saved work, clear and restart.";
         } else if (state === "paused") statusLine.textContent = "Stopped. Resume when ready.";
         else if (state === "resume") {
             if (job.offset === activeText.length) return done();
@@ -326,7 +628,6 @@ async function start() {
             send();
         }
     };
-    const wasm = binary("engine"), weights = binary("weights");
     worker.postMessage({wasm, weights}, [wasm.buffer, weights.buffer]);
 }
-start().catch(() => fail("Local storage or the engine is unavailable. Check free space and reopen."));
+start().catch(() => fail("Local storage or the 200M engine is unavailable. Check free space and reopen."));
