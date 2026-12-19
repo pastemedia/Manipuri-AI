@@ -278,18 +278,16 @@ def severity(en, pair):
 
 
 class Reader:
-    def __init__(self, folder):
-        import ctranslate2
+    def __init__(self, folder, device="auto"):
         import sentencepiece
+        from reader_update import make_translator
         from sacremoses import MosesPunctNormalizer, MosesTokenizer
 
         self.folder = folder
         self.has_update = (folder / "phrasing.delta").is_file()
         self.updated = None
         self.adapted = set()
-        self.engine = ctranslate2.Translator(
-            str(folder), compute_type="int8", intra_threads=3
-        )
+        self.engine = make_translator(str(folder), threads=3, device=device)
         self.spm = sentencepiece.SentencePieceProcessor(
             model_file=str(folder / "model.SRC")
         )

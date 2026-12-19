@@ -18,12 +18,13 @@ def predict(model, source, target, line, guard=False):
     ids = source.encode(line) + [2]
     if 3 in ids or len(ids) > LIMIT:
         return ''
-    x = torch.tensor([ids])
+    dev = next(model.parameters()).device
+    x = torch.tensor([ids], device=dev)
     y = [1]
     number_id = target.index("▣")
     available = len(NUMBER.findall(line))
     for _ in range(LIMIT):
-        logits = model(x, torch.tensor([y]))[0, -1]
+        logits = model(x, torch.tensor([y], device=dev))[0, -1]
         logits[[0, 1, 3]] = -torch.inf
         if guard:
             if y.count(number_id) >= available:

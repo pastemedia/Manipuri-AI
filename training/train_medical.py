@@ -88,8 +88,8 @@ def run():
     p.add_argument("--resume", type=int, default=0)
     p.add_argument("--steps", type=int, default=None)
     p.add_argument("--lr", type=float, default=None)
+    p.add_argument("--device", default="auto")
     a = p.parse_args()
-    torch.set_num_threads(2)
     torch.manual_seed(513)
     OUT.mkdir(parents=True, exist_ok=True)
     start = a.resume
@@ -101,7 +101,11 @@ def run():
     label = f"from-{start}-" if start else "round1-"
     t = time.monotonic()
     folder = OUT / str(start) if start else ROOT / "F88"
-    model = Rotary(folder, (folder / "ready").read_text() if start else BASE)
+    model = Rotary(folder, (folder / "ready").read_text() if start else BASE, device=a.device)
+    if model.device.type == "cpu":
+        torch.set_num_threads(2)
+    else:
+        torch.cuda.manual_seed_all(513)
     pool = extend(start) if start >= 768 else corrections(start) if start else data()
     entries, index = encode_pairs(model, a.spm, pool)
     counts = Counter(k for k, h in index)

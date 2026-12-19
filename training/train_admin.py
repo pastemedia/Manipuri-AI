@@ -172,8 +172,8 @@ def run():
     ap = argparse.ArgumentParser()
     ap.add_argument("spm", type=Path)
     ap.add_argument("--stage", type=int, choices=range(10), default=0)
+    ap.add_argument("--device", default="auto")
     a = ap.parse_args()
-    torch.set_num_threads(2)
     torch.manual_seed(337)
     start, a.steps, a.lr, a.penalty = [
         (0, 288, 0.000068, 0.045),
@@ -195,7 +195,11 @@ def run():
     label = f"round{a.stage + 1}-"
     t = time.monotonic()
     with checkpoint(start) as (folder, sha):
-        model = Compact(folder, sha)
+        model = Compact(folder, sha, device=a.device)
+        if model.device.type == "cpu":
+            torch.set_num_threads(2)
+        else:
+            torch.cuda.manual_seed_all(337)
         if a.stage >= 6:
             pool = letters(start)
         elif a.stage == 5:

@@ -139,10 +139,36 @@ def export(model, meta, path):
     return len(body)
 
 
+def resolve_device(device):
+    if device is None or str(device).lower() == "auto":
+        return torch.device("cuda" if torch.cuda.is_available() else "cpu")
+    dev = torch.device(device)
+    if dev.type == "cuda" and not torch.cuda.is_available():
+        raise RuntimeError("CUDA requested but no GPU is available in PyTorch.")
+    return dev
+
+
 def train(args):
     random.seed(args.seed)
     torch.manual_seed(args.seed)
-    torch.set_num_threads(args.threads)
+    device = resolve_device(args.device)
+    if device.type == "cuda":
+        torch.cuda.manual_seed_all(args.seed)
+        torch.backends.cuda.matmul.allow_tf32 = True
+        torch.backends.cudnn.allow_tf32 = True
+    else:
+        torch.set_num_threads(args.threads)
+    use_amp = bool(args.amp and device.type == "cuda")
+    amp_dtype = (
+        torch.bfloat16
+        if use_amp and torch.cuda.is_bf16_supported()
+        else torch.float16
+        if use_amp
+        else None
+    )
+    scaler = (
+        torch.amp.GradScaler("cuda") if amp_dtype == torch.float16 else None
+    )
     folder = args.out
     folder.mkdir(parents=True, exist_ok=True)
     raw = (args.data/'train.jsonl').read_bytes()
@@ -194,16 +220,17 @@ def train(args):
     if args.continue_own and parent.get("local_only"):
         meta["local_only"] = True
         meta["ancestor_lexicon"] = parent.get("lexicon", parent.get("ancestor_lexicon"))
-    model = Translator(d, enc, dec, len(src.pieces), len(tgt.pieces)).to(args.device)
+    model = Translator(d, enc, dec, len(src.pieces), len(tgt.pieces)).to(device)
     if args.continue_own:
         model.load_state_dict(torch.load(args.continue_own/'float.pt', weights_only=True,
-                                         map_location=args.device))
+                                         map_location=device))
         check = folder/'verify.bin'
         export(model, parent, check)
         if hashlib.sha256(check.read_bytes()).hexdigest() != provenance:
             raise ValueError("Parent checkpoint and exported model differ")
         check.unlink()
-    print('Model parameters', sum(p.numel() for p in model.parameters()),
+    print('Device', device, 'AMP', amp_dtype,
+          'Model parameters', sum(p.numel() for p in model.parameters()),
           'pairs', len(samples), 'excluded', len(rows)-len(samples), flush=True)
     optim = torch.optim.AdamW(model.parameters(), betas=(0.9, 0.98))
     if args.grammar_replay or args.contrast_replay:
@@ -250,20 +277,34 @@ def train(args):
         random.shuffle(queue)
         for batch in queue:
             step += 1
-            x, y = [nn.utils.rnn.pad_sequence(seq, batch_first=True).to(args.device)
+            non_blocking = device.type == "cuda"
+            x, y = [nn.utils.rnn.pad_sequence(seq, batch_first=True).to(device, non_blocking=non_blocking)
                     for seq in zip(*batch)]
             optim.zero_grad(set_to_none=True)
-            logits = model(x, y[:, :-1])
-            loss = F.cross_entropy(logits.flatten(0, 1), y[:, 1:].flatten(),
-                                   ignore_index=0, label_smoothing=0.05)
-            loss.backward()
-            nn.utils.clip_grad_norm_(model.parameters(), 1.0)
+            if amp_dtype is not None:
+                with torch.amp.autocast(device_type="cuda", dtype=amp_dtype):
+                    logits = model(x, y[:, :-1])
+                    loss = F.cross_entropy(logits.float().flatten(0, 1), y[:, 1:].flatten(),
+                                           ignore_index=0, label_smoothing=0.05)
+            else:
+                logits = model(x, y[:, :-1])
+                loss = F.cross_entropy(logits.flatten(0, 1), y[:, 1:].flatten(),
+                                       ignore_index=0, label_smoothing=0.05)
             optim.param_groups[0]['lr'] = args.lr * min(step/200, math.sqrt(500/(previous+step)))
-            optim.step()
+            if scaler is not None:
+                scaler.scale(loss).backward()
+                scaler.unscale_(optim)
+                nn.utils.clip_grad_norm_(model.parameters(), 1.0)
+                scaler.step(optim)
+                scaler.update()
+            else:
+                loss.backward()
+                nn.utils.clip_grad_norm_(model.parameters(), 1.0)
+                optim.step()
             if step % 100 == 0 or step == 1:
                 print(step, round(loss.item(), 4), int(time.monotonic()-start), 's', flush=True)
             if step % args.save_every == 0 or step == args.steps:
-                torch.save(model.state_dict(), folder/'float.pt')
+                torch.save({k: v.cpu() for k, v in model.state_dict().items()}, folder/'float.pt')
                 meta['steps'] = previous + step
                 print('Export', step, export(model, meta, folder/'mayek.bin'), flush=True)
             if step == args.steps:
@@ -276,7 +317,8 @@ if __name__ == '__main__':
     ap.add_argument('out', type=Path)
     ap.add_argument('--profile', choices=PROFILES, default='pilot')
     ap.add_argument('--continue-own', type=Path, help='Previous local scratch run. Steps are additional.')
-    ap.add_argument('--device', default='cpu')
+    ap.add_argument('--device', default='auto')
+    ap.add_argument('--amp', action='store_true', help='Enable CUDA mixed precision (bf16/fp16)')
     ap.add_argument('--steps', type=int, default=6000)
     ap.add_argument('--seed', type=int, default=71)
     ap.add_argument('--lr', type=float, default=0.0025)

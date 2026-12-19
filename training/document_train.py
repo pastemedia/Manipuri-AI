@@ -98,10 +98,10 @@ def measure(p, samples):
     return metrics(preds, [ref for _, ref in samples]), preds
 
 
-def train(work, start, dest, steps):
+def train(work, start, dest, steps, device="auto"):
     torch.manual_seed(238)
     rng = random.Random(238)
-    p = Personal(work / "round4", work / "bpcc", dest / "empty")
+    p = Personal(work / "round4", work / "bpcc", dest / "empty", device=device)
     p.db.close()
     if p.trained or p.last_id:
         raise ValueError("Use an empty training profile")
@@ -114,6 +114,7 @@ def train(work, start, dest, steps):
     ):
         raise ValueError("Expected the clean three-round checkpoint")
     p.model.load_state_dict(ckpt["weights"])
+    p.model.to(p.device)
     dev = rows("dev")
     blocked = {prompt_hash(en) for en, _ in dev + rows("test")}
     assert not blocked.intersection(prompt_hash(en) for en, _ in p.pool)
@@ -205,5 +206,6 @@ if __name__ == "__main__":
     ap.add_argument("--work", type=Path, default=Path(".work"))
     ap.add_argument("--dest", type=Path, default=Path(".work/document"))
     ap.add_argument("--steps", type=int, default=900)
+    ap.add_argument("--device", default="auto")
     a = ap.parse_args()
-    train(a.work, a.start, a.dest, a.steps)
+    train(a.work, a.start, a.dest, a.steps, device=a.device)

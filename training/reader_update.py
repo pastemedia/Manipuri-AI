@@ -41,8 +41,56 @@ def apply_update(base, blob):
     return data.tobytes()
 
 
-def load_engine(folder, name="phrasing", *, threads=3, delta_path=None):
+_DLL_HANDLES = []
+
+
+def _register_cuda_dlls():
+    """On Windows, expose PyTorch's bundled CUDA DLLs to CTranslate2 if available."""
+    import os
+    import sys
+
+    if sys.platform != "win32" or _DLL_HANDLES:
+        return
+    try:
+        import torch
+
+        lib_dir = Path(torch.__file__).resolve().parent / "lib"
+        if lib_dir.is_dir():
+            _DLL_HANDLES.append(os.add_dll_directory(str(lib_dir)))
+            os.environ["PATH"] = str(lib_dir) + os.pathsep + os.environ.get("PATH", "")
+    except Exception:
+        pass
+
+
+def make_translator(model_path, *, threads=3, files=None, device="auto"):
     import ctranslate2
+    import os
+
+    req = (os.getenv("MAYEK_DEVICE") or device or "auto").lower()
+    kwargs = {"files": files} if files is not None else {}
+    if req in ("auto", "cuda"):
+        _register_cuda_dlls()
+        try:
+            if ctranslate2.get_cuda_device_count() > 0:
+                return ctranslate2.Translator(
+                    model_path,
+                    device="cuda",
+                    compute_type="int8_float16",
+                    **kwargs,
+                )
+        except Exception:
+            if req == "cuda":
+                raise
+    return ctranslate2.Translator(
+        model_path,
+        device="cpu",
+        compute_type="int8",
+        intra_threads=threads,
+        **kwargs,
+    )
+
+
+def load_engine(folder, name="phrasing", *, threads=3, delta_path=None, device="auto"):
     import os
 
     active = os.getenv("MAYEK_ACTIVE_DELTA")
@@ -57,9 +105,7 @@ def load_engine(folder, name="phrasing", *, threads=3, delta_path=None):
         (folder / "model.bin").read_bytes(),
         (delta_path or (folder / (name + ".delta"))).read_bytes(),
     )
-    return ctranslate2.Translator(
-        "mayek-" + name, compute_type="int8", intra_threads=threads, files=files
-    )
+    return make_translator("mayek-" + name, threads=threads, files=files, device=device)
 
 
 if __name__ == "__main__":

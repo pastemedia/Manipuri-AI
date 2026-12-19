@@ -1,5 +1,6 @@
-"""Smoke test the reconstructed PyTorch forward pass against the pinned int8 parent."""
+"""Smoke test the reconstructed PyTorch forward pass against the pinned int8 parent (GPU or CPU)."""
 
+import argparse
 from pathlib import Path
 
 import torch
@@ -7,11 +8,12 @@ from reader import Reader
 from rotary import Rotary
 
 
-def verify():
-    torch.set_num_threads(1)
+def verify(device="auto"):
     d = Path(".work/reader")
     parent = Reader(d)
-    model = Rotary(d)
+    model = Rotary(d, device=device)
+    if model.device.type == "cpu":
+        torch.set_num_threads(1)
     sentences = [
         "I am a student.",
         "She did not take the bus.",
@@ -26,7 +28,7 @@ def verify():
     logits = model.logits(model.frozen(x, y, 15), 15)
     valid = y[:, 1:] != 1
     equal = (logits.argmax(-1) == y[:, 1:]) & valid
-    print(int(equal.sum()), "matching token choices out of", int(valid.sum()))
+    print(f"[{model.device}]", int(equal.sum()), "matching token choices out of", int(valid.sum()))
     if not torch.equal(equal, valid):
         raise ValueError(
             "Investigate forward-pass differences before adapting this checkpoint."
@@ -34,4 +36,6 @@ def verify():
 
 
 if __name__ == "__main__":
-    verify()
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--device", default="auto")
+    verify(ap.parse_args().device)

@@ -296,62 +296,73 @@ def training_rows(
 def _seq_logprob(model, mem, h, y, lengths, cut):
     import torch
 
+    dev = mem.device
     valid = y.ne(1)
-    m = torch.arange(mem.size(1))[None, :] < lengths[:, None]
+    m = torch.arange(mem.size(1), device=dev)[None, :] < lengths.to(dev)[:, None]
     logits = model.logits((mem, m[:, None, None, :], h, y), cut)
-    lp = logits.log_softmax(-1).gather(-1, y.unsqueeze(-1)).squeeze(-1)
+    lp = logits.float().log_softmax(-1).gather(-1, y.unsqueeze(-1)).squeeze(-1)
     return (lp * valid).sum(1) / valid.sum(1).clamp_min(1)
 
 
-def preference_batches(model, pairs, cut):
+def preference_batches(model, pairs, cut, use_amp=False):
     """Cache frozen activations and reference mean log-probs for (chosen, rejected) pairs."""
     import torch
 
+    dev = getattr(model, "device", torch.device("cpu"))
+    bs = 32 if dev.type == "cuda" else 8
     result = []
     with torch.no_grad():
-        for start in range(0, len(pairs), 8):
-            chunk = pairs[start : start + 8]
+        for start in range(0, len(pairs), bs):
+            chunk = pairs[start : start + bs]
             src = [s for s, _, _ in chunk]
             chosen = [c for _, c, _ in chunk]
             rejected = [r for _, _, r in chunk]
             xs_c, ys_c = model.ids(src, chosen)
             xs_r, ys_r = model.ids(src, rejected)
-            cache_c = model.frozen(xs_c, ys_c, cut)
-            cache_r = model.frozen(xs_r, ys_r, cut)
-            lens = torch.tensor([len(s) + 1 for s in src])
-            ref_c = _seq_logprob(model, cache_c[0], cache_c[2], cache_c[3], lens, cut)
-            ref_r = _seq_logprob(model, cache_r[0], cache_r[2], cache_r[3], lens, cut)
+            with model.amp_context(use_amp):
+                cache_c = model.frozen(xs_c, ys_c, cut)
+                cache_r = model.frozen(xs_r, ys_r, cut)
+                lens = torch.tensor([len(s) + 1 for s in src], device=dev)
+                ref_c = _seq_logprob(model, cache_c[0], cache_c[2], cache_c[3], lens, cut)
+                ref_r = _seq_logprob(model, cache_r[0], cache_r[2], cache_r[3], lens, cut)
+            mem_c = cache_c[0].float().cpu()
+            hc_all = cache_c[2].float().cpu()
+            yc_all = cache_c[3].cpu()
+            hr_all = cache_r[2].float().cpu()
+            yr_all = cache_r[3].cpu()
             for j, (s, c, r) in enumerate(chunk):
                 sl = len(s) + 1
                 nc, nr = len(c) + 1, len(r) + 1
                 result.append(
                     (
-                        cache_c[0][j, :sl].clone(),
-                        cache_c[2][j, :nc].clone(),
-                        cache_c[3][j, :nc].clone(),
+                        mem_c[j, :sl].clone(),
+                        hc_all[j, :nc].clone(),
+                        yc_all[j, :nc].clone(),
                         ref_c[j].item(),
-                        cache_r[2][j, :nr].clone(),
-                        cache_r[3][j, :nr].clone(),
+                        hr_all[j, :nr].clone(),
+                        yr_all[j, :nr].clone(),
                         ref_r[j].item(),
                     )
                 )
     return result
 
 
-def dpo_objective(model, pref_batch, cut, beta=0.1):
+def dpo_objective(model, pref_batch, cut, beta=0.1, device=None):
     """Length-normalized Direct Preference Optimization loss on approved (chosen, rejected) pairs."""
     import torch
     from torch.nn import functional as F
 
     pad = torch.nn.utils.rnn.pad_sequence
-    mem = pad([r[0] for r in pref_batch], batch_first=True, padding_value=0)
-    lens = torch.tensor([r[0].size(0) for r in pref_batch])
-    hc = pad([r[1] for r in pref_batch], batch_first=True, padding_value=0)
-    yc = pad([r[2] for r in pref_batch], batch_first=True, padding_value=1)
-    ref_c = torch.tensor([r[3] for r in pref_batch], dtype=hc.dtype)
-    hr = pad([r[4] for r in pref_batch], batch_first=True, padding_value=0)
-    yr = pad([r[5] for r in pref_batch], batch_first=True, padding_value=1)
-    ref_r = torch.tensor([r[6] for r in pref_batch], dtype=hr.dtype)
+    dev = device or getattr(model, "device", None) or pref_batch[0][0].device
+    nb = dev.type == "cuda"
+    mem = pad([r[0] for r in pref_batch], batch_first=True, padding_value=0).to(dev, non_blocking=nb)
+    lens = torch.tensor([r[0].size(0) for r in pref_batch], device=dev)
+    hc = pad([r[1] for r in pref_batch], batch_first=True, padding_value=0).to(dev, non_blocking=nb)
+    yc = pad([r[2] for r in pref_batch], batch_first=True, padding_value=1).to(dev, non_blocking=nb)
+    ref_c = torch.tensor([r[3] for r in pref_batch], dtype=torch.float32, device=dev)
+    hr = pad([r[4] for r in pref_batch], batch_first=True, padding_value=0).to(dev, non_blocking=nb)
+    yr = pad([r[5] for r in pref_batch], batch_first=True, padding_value=1).to(dev, non_blocking=nb)
+    ref_r = torch.tensor([r[6] for r in pref_batch], dtype=torch.float32, device=dev)
     pi_c = _seq_logprob(model, mem, hc, yc, lens, cut)
     pi_r = _seq_logprob(model, mem, hr, yr, lens, cut)
     margin = (pi_c - ref_c) - (pi_r - ref_r)
@@ -372,8 +383,15 @@ def tune(
     verify_pairs=False,
     extra=(),
     dpo_beta=0.0,
+    device="auto",
+    use_amp=True,
+    cut=None,
+    kl=None,
+    batch_size=16,
+    cosine=False,
 ):
-    """Explicit CPU experiment. Never install or overwrite an existing checkpoint."""
+    """GPU/CPU fine-tuning experiment. Never install or overwrite an existing checkpoint."""
+    import math
     import shutil
     import tempfile
 
@@ -381,14 +399,18 @@ def tune(
     from adapt_reader import PARENT, batches, objective
     from corpus import DIGITS
     from reader_update import apply_update, make_update
-    from rotary import Rotary
+    from rotary import Rotary, preferred_amp_dtype
     from train_genre import encode_pairs
 
-    if not 1 <= epochs <= 8 or not 1 <= count <= 1000 or not 0 < lr <= 0.0001:
+    if not 1 <= epochs <= 20 or not 1 <= count <= 20000 or not 0 < lr <= 0.0005:
         raise ValueError("Training budget out of range")
     if not 0.0 <= dpo_beta <= 2.0:
         raise ValueError("DPO beta out of range")
-    cut, kl, replay_factor = (17, 1.0, 2) if conservative else (15, 0.2, 1)
+    default_cut, default_kl, replay_factor = (17, 1.0, 2) if conservative else (15, 0.2, 1)
+    cut = default_cut if cut is None else cut
+    kl = default_kl if kl is None else kl
+    if not 0 <= cut <= 17:
+        raise ValueError("Decoder cut layer must be in 0..17")
     rows = list(
         training_rows(
             graph, blocked, count=count, seed=seed, replay_factor=replay_factor
@@ -408,9 +430,8 @@ def tune(
     ):
         raise ValueError("Need both targeted data and general replay")
     blob = (PARENT / "model.bin").read_bytes()
-    start = apply_update(blob, parent.read_bytes())
+    start = apply_update(blob, parent.read_bytes()) if parent else blob
     base = sha256(start).hexdigest()
-    torch.set_num_threads(2)
     torch.manual_seed(seed)
     rng = random.Random(seed)
     out.mkdir(exist_ok=False, parents=True)
@@ -425,12 +446,19 @@ def tune(
             shutil.copyfile(PARENT / name, src / name)
         (src / "model.bin").write_bytes(start)
         del start
-        model = Rotary(src, base)
+        model = Rotary(src, base, device=device)
+        if model.device.type == "cpu":
+            torch.set_num_threads(2)
+        else:
+            torch.cuda.manual_seed_all(seed)
+        amp_on = bool(use_amp and model.device.type == "cuda")
+        scaler = (
+            torch.amp.GradScaler("cuda")
+            if amp_on and preferred_amp_dtype(model.device) == torch.float16
+            else None
+        )
         # Preserve all bytes outside the selected decoder layers.
-        prefixes = tuple(f"decoder/layer_{i}/" for i in range(cut, 18))
-        params = {
-            k: p.requires_grad_() for k, p in model.w.items() if k.startswith(prefixes)
-        }
+        params = model.trainable_params(cut)
         samples = [
             (
                 "replay" if r["origin"] == "human-corpus" else r["kind"],
@@ -449,7 +477,7 @@ def tune(
         if "replay" not in row_kinds or not ({"practice", "correction"} & row_kinds):
             raise ValueError("Missing replay after tokenization")
         with torch.no_grad():
-            cache = batches(model, tokens, cut)
+            cache = batches(model, tokens, cut, use_amp=amp_on)
         pref_cache = []
         if dpo_beta > 0:
             pref_rows = [
@@ -462,7 +490,11 @@ def tune(
                     model,
                     tokenizer,
                     [
-                        ("practice", r["en"][0].upper() + r["en"][1:], r["chosen"].translate(DIGITS))
+                        (
+                            "practice",
+                            r["en"][0].upper() + r["en"][1:],
+                            r.get("chosen", r["mni"]).translate(DIGITS),
+                        )
                         for r in pref_rows
                     ],
                 )
@@ -481,31 +513,56 @@ def tune(
                     if tuple(x) in by_src and y != by_src[tuple(x)]
                 ]
                 if pref_pairs:
-                    pref_cache = preference_batches(model, pref_pairs, cut)
+                    pref_cache = preference_batches(model, pref_pairs, cut, use_amp=amp_on)
         opt = torch.optim.AdamW(
             list(params.values()), lr=lr, betas=(0.9, 0.98), weight_decay=0.01
         )
         losses = []
         correction_boost = [r for r in cache if r[0] == "correction"]
+        bs = max(1, int(batch_size))
+        total_steps = max(
+            1, epochs * math.ceil((len(cache) + len(correction_boost)) / bs)
+        )
+        step_idx = 0
         for _ in range(epochs):
             epoch_cache = cache + correction_boost
-            batches16 = []
-            for i in range(0, len(epoch_cache), 64):
-                part = epoch_cache[i : i + 64]
+            batches_ep = []
+            bucket = bs * 4
+            for i in range(0, len(epoch_cache), bucket):
+                part = epoch_cache[i : i + bucket]
                 rng.shuffle(part)
-                batches16.extend(part[j : j + 16] for j in range(0, len(part), 16))
-            rng.shuffle(batches16)
-            for batch in batches16:
+                batches_ep.extend(part[j : j + bs] for j in range(0, len(part), bs))
+            rng.shuffle(batches_ep)
+            for batch in batches_ep:
+                step_idx += 1
+                if cosine:
+                    warmup = max(1, min(16, total_steps // 10))
+                    if step_idx <= warmup:
+                        lr_now = lr * (step_idx / warmup)
+                    else:
+                        prog = (step_idx - warmup) / max(1, total_steps - warmup)
+                        lr_now = lr * (0.1 + 0.9 * 0.5 * (1.0 + math.cos(math.pi * prog)))
+                    opt.param_groups[0]["lr"] = lr_now
                 opt.zero_grad(set_to_none=True)
-                loss = objective(model, batch, cut, kl)
-                if pref_cache:
-                    pref_sample = rng.sample(pref_cache, min(4, len(pref_cache)))
-                    loss = loss + 0.5 * dpo_objective(model, pref_sample, cut, dpo_beta)
-                loss.backward()
-                torch.nn.utils.clip_grad_norm_(
-                    list(params.values()), 1, error_if_nonfinite=True
-                )
-                opt.step()
+                with model.amp_context(amp_on):
+                    loss = objective(model, batch, cut, kl)
+                    if pref_cache:
+                        pref_sample = rng.sample(pref_cache, min(4, len(pref_cache)))
+                        loss = loss + 0.5 * dpo_objective(model, pref_sample, cut, dpo_beta)
+                if scaler is not None:
+                    scaler.scale(loss).backward()
+                    scaler.unscale_(opt)
+                    torch.nn.utils.clip_grad_norm_(
+                        list(params.values()), 1, error_if_nonfinite=True
+                    )
+                    scaler.step(opt)
+                    scaler.update()
+                else:
+                    loss.backward()
+                    torch.nn.utils.clip_grad_norm_(
+                        list(params.values()), 1, error_if_nonfinite=True
+                    )
+                    opt.step()
                 losses.append(round(loss.item(), 6))
         model.save(src / "out", params)
         result = (src / "out" / "model.bin").read_bytes()
@@ -516,6 +573,11 @@ def tune(
             "parent": base,
             "checkpoint": sha256(result).hexdigest(),
             "delta": sha256(delta).hexdigest(),
+            "device": str(model.device),
+            "gpu_name": (
+                torch.cuda.get_device_name(0) if model.device.type == "cuda" else None
+            ),
+            "amp": amp_on,
             "graph_revision": graph.revision,
             "dataset": digest(rows),
             "seed": seed,
@@ -523,6 +585,7 @@ def tune(
             "lr": lr,
             "kl": kl,
             "cut": cut,
+            "batch_size": bs,
             "target_budget": count,
             "replay_factor": replay_factor,
             "skipped": len(rows) - len(tokens),

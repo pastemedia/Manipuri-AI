@@ -148,11 +148,11 @@ def reinforce_samples():
 def run():
     ap = argparse.ArgumentParser()
     ap.add_argument("spm", type=Path)
+    ap.add_argument("--device", default="auto")
     stage = ap.add_mutually_exclusive_group()
     for flag in ("revise", "correct", "contrast", "extend", "vocabulary", "reinforce"):
         stage.add_argument("--" + flag, action="store_true")
     a = ap.parse_args()
-    torch.set_num_threads(1)
     torch.manual_seed(226)
     t0 = time.monotonic()
     OUT.mkdir(parents=True, exist_ok=True)
@@ -221,7 +221,11 @@ def run():
         )
     folder = OUT / str(start) if start else ROOT / "F88"
     expected = (folder / "ready").read_text() if start else BASE
-    model = Rotary(folder, expected)
+    model = Rotary(folder, expected, device=a.device)
+    if model.device.type == "cpu":
+        torch.set_num_threads(1)
+    else:
+        torch.cuda.manual_seed_all(226)
     data, index = encode_pairs(model, a.spm, pool)
     print(Counter(k for k, h in index), flush=True)
     (OUT / (label + "index.json")).write_text(json.dumps(index))

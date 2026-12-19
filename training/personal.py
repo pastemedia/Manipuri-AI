@@ -39,8 +39,12 @@ def held_out(data):
 
 
 class Personal:
-    def __init__(self, base, data, home):
-        torch.set_num_threads(2)
+    def __init__(self, base, data, home, device="auto"):
+        self.device = torch.device(
+            "cuda" if (device == "auto" and torch.cuda.is_available()) else ("cpu" if device == "auto" else device)
+        )
+        if self.device.type == "cpu":
+            torch.set_num_threads(2)
         home.mkdir(exist_ok=True, parents=True)
         self.db = Feedback(home/"feedback.sqlite")
         package = (base/"mayek.bin").read_bytes()
@@ -69,7 +73,7 @@ class Personal:
             self.rounds = saved.get('rounds', 0)
         else:
             self.model.load_state_dict(torch.load(base/"float.pt", weights_only=True, map_location='cpu'))
-        self.model.eval()
+        self.model.to(self.device).eval()
         self.protected = held_out(data)
         self.pool = list(self.memory.items())
         self.history = {}
@@ -129,7 +133,8 @@ class Personal:
         return "Trained on your correction · " + str(self.trained) + " personal updates"
 
     def save(self, model, rounds):
-        payload = dict(weights=model.state_dict(), base=self.version,
+        weights = {k: v.detach().cpu() for k, v in model.state_dict().items()}
+        payload = dict(weights=weights, base=self.version,
                        last_id=self.last_id, trained=self.trained, rounds=rounds)
         temp = self.path.with_suffix(".tmp")
         torch.save(payload, temp)
@@ -137,7 +142,8 @@ class Personal:
 
     @staticmethod
     def losses(model, pairs):
-        x, y = [torch.nn.utils.rnn.pad_sequence(seq, batch_first=True) for seq in zip(*pairs)]
+        dev = next(model.parameters()).device
+        x, y = [torch.nn.utils.rnn.pad_sequence(seq, batch_first=True).to(dev) for seq in zip(*pairs)]
         logits = model(x, y[:, :-1])
         target = y[:, 1:]
         tokens = F.cross_entropy(logits.transpose(1, 2), target, ignore_index=0, reduction='none')
@@ -224,7 +230,7 @@ class Personal:
                         other = self.pair(en,mni)
                         if other is not None:
                             batch.append(other)
-                x,y = [torch.nn.utils.rnn.pad_sequence(seq, batch_first=True) for seq in zip(*batch)]
+                x,y = [torch.nn.utils.rnn.pad_sequence(seq, batch_first=True).to(self.device) for seq in zip(*batch)]
                 optimizer.zero_grad(set_to_none=True)
                 logits = self.model(x,y[:,:-1])
                 loss = F.cross_entropy(logits.flatten(0,1),y[:,1:].flatten(),ignore_index=0)

@@ -168,7 +168,6 @@ def cycle(data, rng):
 
 def train(args):
     t0 = time.monotonic()
-    torch.set_num_threads(1)
     torch.manual_seed(183)
     rng = random.Random(183)
     dest = OUT / args.style
@@ -187,7 +186,11 @@ def train(args):
         start, label = 864, "refine-"
     folder = dest / str(start) if start else ROOT / "F88"
     expected = (folder / "ready").read_text() if start else BASE
-    model = Rotary(folder, expected)
+    model = Rotary(folder, expected, device=getattr(args, "device", "auto"))
+    if model.device.type == "cpu":
+        torch.set_num_threads(1)
+    else:
+        torch.cuda.manual_seed_all(183)
     data, index = encode(
         model,
         args.spm,
@@ -197,13 +200,15 @@ def train(args):
         start >= 528,
         args.refine,
     )
-    print(args.style, Counter(k for k, h in index), flush=True)
+    print(args.style, "device", model.device, Counter(k for k, h in index), flush=True)
     (dest / (label + "index.json")).write_text(json.dumps(index))
     optimize(model, data, args, dest, label, start, t0, rng)
 
 
 def optimize(model, data, args, dest, label, start, t0, rng):
-    cache = batches(model, data, 15)
+    cut = getattr(args, "cut", 15)
+    use_amp = bool(getattr(args, "amp", model.device.type == "cuda") and model.device.type == "cuda")
+    cache = batches(model, data, cut, use_amp=use_amp)
     cases = [r for r in cache if r[0] == "practice"]
     replay = [r for r in cache if r[0] == "replay"]
     practice = cycle(cases, rng)
@@ -212,12 +217,8 @@ def optimize(model, data, args, dest, label, start, t0, rng):
     )
     focus = cycle([("practice", *r[1:]) for r in cache if r[0] == "workshop"], rng)
     old = cycle(replay, rng)
-    params = {
-        k: w.requires_grad_()
-        for k, w in model.w.items()
-        if k.startswith(tuple(f"decoder/layer_{i}/" for i in range(15, 18)))
-    }
-    print("parameters", sum(w.numel() for w in params.values()), flush=True)
+    params = model.trainable_params(cut)
+    print("parameters", sum(w.numel() for w in params.values()), "device", model.device, "amp", use_amp, flush=True)
     opt = torch.optim.AdamW(
         list(params.values()), lr=args.lr, betas=(0.9, 0.98), weight_decay=0.01
     )
@@ -235,7 +236,8 @@ def optimize(model, data, args, dest, label, start, t0, rng):
         elif args.teach:
             batch[:3] = [next(corrections) for _ in range(3)]
         opt.zero_grad(set_to_none=True)
-        loss = objective(model, batch, 15, args.penalty)
+        with model.amp_context(use_amp):
+            loss = objective(model, batch, cut, args.penalty)
         loss.backward()
         torch.nn.utils.clip_grad_norm_(
             list(params.values()), 1.0, error_if_nonfinite=True
@@ -267,6 +269,8 @@ if __name__ == "__main__":
     ap.add_argument("--steps", type=int, default=192)
     ap.add_argument("--lr", type=float, default=4e-5)
     ap.add_argument("--penalty", type=float, default=0.13)
+    ap.add_argument("--device", default="auto")
+    ap.add_argument("--cut", type=int, default=15)
     phase = ap.add_mutually_exclusive_group()
     phase.add_argument("--revise", action="store_true")
     phase.add_argument("--teach", action="store_true")

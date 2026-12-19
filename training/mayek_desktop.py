@@ -275,6 +275,18 @@ class MemoryStore:
             self.db.commit()
             return cur.rowcount > 0
 
+    def count(self) -> int:
+        with self._lock:
+            row = self.db.execute("SELECT COUNT(*) FROM memory").fetchone()
+            return int(row[0]) if row else 0
+
+    def all_items(self) -> list[dict[str, str]]:
+        with self._lock:
+            rows = self.db.execute(
+                "SELECT en, mni, updated FROM memory ORDER BY updated DESC"
+            ).fetchall()
+        return [dict(r) for r in rows]
+
     def list_items(self, query: str = "", limit: int = 100) -> list[dict[str, str]]:
         q = f"%{query.strip().lower()}%"
         with self._lock:
@@ -282,7 +294,7 @@ class MemoryStore:
                 """SELECT en, mni, updated FROM memory
                    WHERE norm LIKE ? OR mni LIKE ?
                    ORDER BY updated DESC LIMIT ?""",
-                (q, q, max(1, min(200, limit))),
+                (q, q, max(1, min(10000, limit))),
             ).fetchall()
         return [dict(r) for r in rows]
 
@@ -417,6 +429,16 @@ class DesktopEngine:
 
     def status(self) -> dict[str, object]:
         choices = self._discover_deltas()
+        gpu_name = None
+        gpu_available = False
+        try:
+            import torch
+
+            gpu_available = bool(torch.cuda.is_available())
+            if gpu_available:
+                gpu_name = torch.cuda.get_device_name(0)
+        except Exception:
+            pass
         return {
             "reader_ready": (self.reader_dir / "model.bin").is_file(),
             "reader_loaded": self._reader is not None,
@@ -428,7 +450,9 @@ class DesktopEngine:
             "models": [{"id": k, "label": lbl} for k, (lbl, _) in choices.items()],
             "mayekgraph_ready": self.graph_path.is_file(),
             "context_pack_ready": self.context_pack is not None,
-            "memory_count": len(self.memory.list_items(limit=500)),
+            "memory_count": self.memory.count(),
+            "gpu_available": gpu_available,
+            "gpu_name": gpu_name,
         }
 
     def translate_text(
@@ -627,7 +651,7 @@ class DesktopEngine:
             "draft_bengali": draft_bengali,
             "untaught_remaining": len(untaught),
             "pool_total": len(pool),
-            "memory_total": len(self.memory.list_items(limit=2000)),
+            "memory_total": self.memory.count(),
             "session_taught": self._taught_count(),
             "train_state": dict(self._train_state),
         }
@@ -655,14 +679,14 @@ class DesktopEngine:
             f.write(json.dumps(record, ensure_ascii=False) + "\n")
         return {
             "saved": saved,
-            "memory_total": len(self.memory.list_items(limit=2000)),
+            "memory_total": self.memory.count(),
             "session_taught": self._taught_count(),
         }
 
     def train_status(self) -> dict[str, object]:
         return {
             **self._train_state,
-            "memory_total": len(self.memory.list_items(limit=2000)),
+            "memory_total": self.memory.count(),
             "session_taught": self._taught_count(),
         }
 
@@ -672,7 +696,7 @@ class DesktopEngine:
                 return self.train_status()
             if not (self.reader_dir / "model.bin").is_file():
                 raise ValueError("Offline 200M reader model.bin not found in .work/reader.")
-            items = self.memory.list_items(limit=2000)
+            items = self.memory.all_items()
             if not items:
                 raise ValueError("Teach at least 1 sentence before running neural training.")
             self._train_state.update(
@@ -693,15 +717,19 @@ class DesktopEngine:
     def _run_neural_tune(self, items: list[dict[str, str]]) -> None:
         try:
             import sentencepiece as spm
+            import torch
             from adapt_reader import blocked as base_blocked
             from mayekgraph import learning
+            from mayekgraph.bench import DOCUMENTS, PROBES
             from train_genre import split_piece
 
             work = self.reader_dir.parent
             tok_path = work / "model.TGT"
             train_db = work / "train.sqlite"
+            if not train_db.is_file() and self.graph_path.is_file():
+                train_db = self.graph_path
             if not tok_path.is_file() or not train_db.is_file():
-                raise ValueError("Training assets (.work/model.TGT and .work/train.sqlite) are required for neural weight updates.")
+                raise ValueError("Training assets (.work/model.TGT and .work/train.sqlite or .work/mayekgraph.sqlite) are required for neural weight updates.")
 
             reader = self._get_reader()
             sp_tgt = spm.SentencePieceProcessor(model_file=str(tok_path))
@@ -712,7 +740,10 @@ class DesktopEngine:
                 (self.reader_dir / "target_vocabulary.json").read_text(encoding="utf-8")
             )
             tgt_vocab = {tok: i for i, tok in enumerate(tgt_list)}
-            blocked = set(base_blocked())
+            try:
+                blocked = set(base_blocked())
+            except FileNotFoundError:
+                blocked = {learning.fingerprint(x) for x, _ in PROBES + DOCUMENTS}
 
             extra: list[dict[str, str]] = []
             seen_fp: set[str] = set()
@@ -759,28 +790,46 @@ class DesktopEngine:
             parent_delta = self.delta or (self.reader_dir / "fiction.delta")
             if not parent_delta.is_file():
                 parent_delta = work / "base.delta"
+            if not parent_delta.is_file():
+                parent_delta = None
             out_dir = self.memory.path.parent / "mayeklearn-live-tuned"
             if out_dir.exists():
                 shutil.rmtree(out_dir)
 
+            device_label = (
+                f"GPU ({torch.cuda.get_device_name(0)})"
+                if torch.cuda.is_available()
+                else "CPU"
+            )
             self._train_state["message"] = (
-                f"Fine-tuning 200M neural decoder on {len(extra)} taught sentence(s) + BPCC replay..."
+                f"Fine-tuning 200M neural decoder on {device_label} with {len(extra)} taught sentence(s) + replay..."
             )
             t0 = time.time()
+            # Ensure standalone installs without BPCC corpus rows in train_db still have replay samples.
             with Graph(train_db) as g:
+                has_corpus = g.db.execute(
+                    "SELECT 1 FROM node WHERE status='corpus' AND kind='example' LIMIT 1"
+                ).fetchone()
+                if not has_corpus and len(extra) >= 4:
+                    replay_n = max(1, len(extra) // 4)
+                    for r in extra[-replay_n:]:
+                        r["kind"] = "replay"
                 report = learning.tune(
                     g,
                     parent_delta,
                     tok_path,
                     out_dir,
                     blocked,
-                    count=min(256, max(64, len(extra) * 4)),
+                    count=min(2000, max(64, len(extra) * 2)),
                     seed=1409,
                     epochs=3,
                     lr=2.4e-5,
                     conservative=False,
                     verify_pairs=False,
                     extra=extra,
+                    device="auto",
+                    use_amp=True,
+                    cosine=True,
                 )
             cand = out_dir / "candidate.delta"
             target_delta = self.delta or (self.reader_dir / "fiction.delta")
